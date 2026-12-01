@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Calendario y listas de espera</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:var(--tg-theme-bg-color,#fff);--tx:var(--tg-theme-text-color,#111);--sub:var(--tg-theme-hint-color,#888);
+--btn:var(--tg-theme-button-color,#534AB7);--btx:var(--tg-theme-button-text-color,#fff);--sec:var(--tg-theme-secondary-bg-color,#f1f1f1)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,Roboto,"Segoe UI",sans-serif;background:var(--bg);color:var(--tx);user-select:none;overflow-x:hidden}
+#tit{font-size:15px;color:var(--sub);text-align:center;margin:10px 12px 0}
+#tit b{color:var(--tx)}
+.tabs{display:flex;gap:6px;margin:10px 12px 0}
+.tab{flex:1;padding:9px 2px;border-radius:10px;background:var(--sec);text-align:center;font-size:14px}
+.tab.on{background:var(--btn);color:var(--btx);font-weight:600}
+.cab{display:flex;align-items:center;justify-content:space-between;padding:10px 8px 2px}
+.cab b{font-size:19px}.fl{font-size:26px;padding:4px 14px;color:var(--sub);cursor:pointer}
+.fl.no{opacity:.2}
+.g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;padding:0 8px}
+.sem{text-align:center;font-size:12px;color:var(--sub);padding:3px 0}
+.d{aspect-ratio:1/1;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+font-size:17px;font-weight:600;background:#f2f2f2;color:#111;position:relative;cursor:pointer;line-height:1.05}
+.d.vacio{background:transparent;cursor:default}
+.d.n{background:#000;color:#fff;box-shadow:inset 0 0 0 1px #666}.d.a{background:#2f9be0;color:#fff}.d.g{background:#a3a3a3;color:#fff}
+.d.r{background:#E24B4A;color:#fff}.d.sin{opacity:.35}
+.d.pas{opacity:.45}
+.d.hoy{text-decoration:underline}
+.cu{position:absolute;top:2px;right:4px;font-size:9px;font-weight:700;opacity:.85}
+.yo{display:block;font-size:9px;font-weight:700;background:#FAC775;color:#412402;border-radius:6px;padding:0 4px;margin-top:2px}
+.ley{font-size:13px;color:var(--sub);margin:14px 14px 0;line-height:1.7}
+.ley i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.act{font-size:12px;color:var(--sub);text-align:center;margin:12px 12px 30px}
+#mis{margin:12px 12px 0;padding:10px 12px;background:var(--sec);border-radius:12px;font-size:14px;display:none}
+#mis .fila{display:flex;justify-content:space-between;padding:5px 0;border-top:1px solid rgba(128,128,128,.25)}
+#mis .fila:first-of-type{border-top:0}#mis h4{margin:0 0 6px;font-size:15px}
+.intro{font-size:13px;color:var(--sub);text-align:center;margin:6px 16px 0;line-height:1.35}.intro b{color:var(--tx)}
+.ley h4{margin:0 0 4px;font-size:14px;color:var(--tx)}
+#hoja{display:none;position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-radius:16px 16px 0 0;
+box-shadow:0 -4px 20px rgba(0,0,0,.25);padding:16px 16px 22px;z-index:5}
+#hoja h3{margin:0 0 8px;font-size:18px}#hoja p{margin:6px 0;font-size:15px}
+#hoja button{width:100%;margin-top:10px;padding:13px;border:0;border-radius:12px;font-size:16px;font-weight:600}
+#ver{background:var(--btn);color:var(--btx)}#cer{background:var(--sec);color:var(--tx)}
+</style></head><body>
+<div id="tit"></div>
+<div class="intro">Los días que se pueden pedir y los que tienen lista de espera, según el calendario que manda tu estación. <b>Toca un día</b> para ver qué significa y quién está en lista.</div>
+<div class="tabs"><div class="tab" id="tM">🌅 Mañana</div><div class="tab" id="tT">🌇 Tarde</div></div>
+<div class="cab"><span class="fl" id="ant">‹</span><b id="mesT"></b><span class="fl" id="sig">›</span></div>
+<div class="g" id="cal"></div>
+<div id="mis"></div>
+<div class="ley"><h4>Qué significa cada color</h4>
+<div><i style="background:#000;box-shadow:0 0 0 1px #888"></i>Completo, con lista de espera (RESTO y L06-L26)</div>
+<div><i style="background:#2f9be0"></i>Cupo completo para RESTO (sin lista por LC1-L06-L26)</div>
+<div><i style="background:#a3a3a3"></i>Cupo completo por L06-L26 (sin lista por RESTO)</div>
+<div><i style="background:#E24B4A"></i>Festivo: no se pide por libre generado</div>
+<div><i style="background:#f2f2f2;border:1px solid var(--sub)"></i>Sin lista de espera (no garantiza hueco)</div>
+<div style="margin-top:6px"><b style="font-size:11px">5</b>&nbsp; el número pequeño de arriba: cuántos compañeros hay en lista ese día</div>
+<div><span class="yo" style="display:inline">3º</span>&nbsp; tu puesto, si estás en la lista</div>
+</div>
+<div class="act" id="act"></div>
+<div id="hoja"><h3 id="hT"></h3><div id="hC"></div><button id="ver">📋 Ver la lista de este día</button><button id="cer">Cerrar</button></div>
+<script>
+const tg = window.Telegram ? Telegram.WebApp : null;
+if (tg) { tg.ready(); tg.expand(); }
+const MESES = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+const DIAS = ["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
+const SIG = {n:"⬛ Completo, con lista de espera (RESTO y L06-L26)", a:"🟦 Cupo completo para RESTO de libres generados",
+  g:"🔘 Cupo completo por L06-L26", r:"🟥 Festivo: no se puede pedir por libre generado", b:"▫️ Sin lista de espera (no garantiza que haya hueco)",
+  "-":"Todavía no ha llegado el calendario de este año"};
+let D;
+try {
+  const crudo = new URLSearchParams(location.search).get("e") || "";
+  D = JSON.parse(decodeURIComponent(escape(atob(crudo.replace(/-/g,"+").replace(/_/g,"/")))));
+} catch (e) { document.body.innerHTML = "<p style='padding:20px'>No hay datos. Ábrelo desde el bot.</p>"; throw e; }
+if (D.v) {
+  const h = new Date(), s = h.getFullYear()+"-"+String(h.getMonth()+1).padStart(2,"0")+"-"+String(h.getDate()).padStart(2,"0");
+  if (s > D.v) { document.body.innerHTML = "<div style='padding:28px;text-align:center'><div style='font-size:44px'>⏸</div><h2>Tu Mi Copiloto está parado</h2></div>"; throw 0; }
+}
+const ini = new Date(D.i + "T12:00:00");
+const hoyS = (() => { const h = new Date(); return h.getFullYear()+"-"+String(h.getMonth()+1).padStart(2,"0")+"-"+String(h.getDate()).padStart(2,"0"); })();
+function off(d) { return Math.round((d - ini) / 86400000); }
+function iso(d) { return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+let pr = D.pr || "M";
+let mes = new Date(ini.getFullYear(), ini.getMonth(), 1);
+const fin = new Date(ini.getTime() + (D.M.length - 1) * 86400000);
+const yoPor = {};  // offset -> [puesto, tipo, lista, prest]
+(D.yo || []).forEach(x => { (yoPor[x[0]] = yoPor[x[0]] || []).push(x); });
+document.getElementById("tit").innerHTML = "🗓 Calendario y listas de espera · <b>" + D.est + "</b>";
+if (D.act) document.getElementById("act").textContent = "Actualizado por la estación el " + D.act.slice(8,10)+"/"+D.act.slice(5,7)+"/"+D.act.slice(0,4)+" a las "+D.act.slice(11,16)+". Se actualiza solo cada vez que la estación lo manda.";
+function cuenta(o) { const c = (D["c" + pr] || "")[o]; if (!c || c === "0") return 0; return parseInt(c, 36); }
+function pinta() {
+  document.getElementById("tM").classList.toggle("on", pr === "M");
+  document.getElementById("tT").classList.toggle("on", pr === "T");
+  document.getElementById("mesT").textContent = MESES[mes.getMonth()] + " " + mes.getFullYear();
+  document.getElementById("ant").classList.toggle("no", mes <= new Date(ini.getFullYear(), ini.getMonth(), 1));
+  document.getElementById("sig").classList.toggle("no", new Date(mes.getFullYear(), mes.getMonth() + 1, 1) > fin);
+  const c = document.getElementById("cal");
+  let h = ["L","M","X","J","V","S","D"].map(x => "<div class='sem'>" + x + "</div>").join("");
+  const primero = (mes.getDay() + 6) % 7;
+  for (let i = 0; i < primero; i++) h += "<div class='d vacio'></div>";
+  const nd = new Date(mes.getFullYear(), mes.getMonth() + 1, 0).getDate();
+  for (let d = 1; d <= nd; d++) {
+    const f = new Date(mes.getFullYear(), mes.getMonth(), d, 12), o = off(f), s = iso(f);
+    const cl = o >= 0 && o < D[pr].length ? D[pr][o] : "-";
+    const k = {n:"n",a:"a",g:"g",r:"r",b:"",["-"]:"sin"}[cl] || "";
+    const cu = o >= 0 ? cuenta(o) : 0;
+    const mio = (yoPor[o] || []).filter(x => x[4] === pr);
+    h += "<div class='d " + k + (s < hoyS ? " pas" : "") + (s === hoyS ? " hoy" : "") + "' data-o='" + o + "'>" + d
+      + (cu ? "<span class='cu'>" + cu + "</span>" : "")
+      + (mio.length ? "<span class='yo'>" + mio[0][1] + "º</span>" : "") + "</div>";
+  }
+  c.innerHTML = h;
+  const mis = (D.yo || []).filter(x => { const f = new Date(ini.getTime() + x[0] * 86400000); return f.getMonth() === mes.getMonth() && f.getFullYear() === mes.getFullYear(); });
+  const m = document.getElementById("mis");
+  if ((D.yo || []).length) {
+    m.style.display = "block";
+    const todos = (D.yo || []).slice(0, 12).map(x => { const f = new Date(ini.getTime() + x[0] * 86400000);
+      return "<div class='fila'><span>" + DIAS[f.getDay()].slice(0, 3) + " " + f.getDate() + "/" + (f.getMonth() + 1)
+        + " · " + x[2] + " · " + (x[4] === "M" ? "mañana" : "tarde") + "</span><b>" + x[1] + "º</b></div>"; });
+    m.innerHTML = "<h4>📋 Tu puesto en las listas de espera</h4>" + todos.join("");
+  }
+}
+document.getElementById("tM").onclick = () => { pr = "M"; pinta(); };
+document.getElementById("tT").onclick = () => { pr = "T"; pinta(); };
+document.getElementById("ant").onclick = () => { const n = new Date(mes.getFullYear(), mes.getMonth() - 1, 1); if (n >= new Date(ini.getFullYear(), ini.getMonth(), 1)) { mes = n; pinta(); } };
+document.getElementById("sig").onclick = () => { const n = new Date(mes.getFullYear(), mes.getMonth() + 1, 1); if (n <= fin) { mes = n; pinta(); } };
+let x0 = null;
+document.getElementById("cal").addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, {passive: true});
+document.getElementById("cal").addEventListener("touchend", e => {
+  if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null;
+  if (dx > 60) document.getElementById("ant").onclick(); else if (dx < -60) document.getElementById("sig").onclick();
+});
+let diaSel = null;
+document.getElementById("cal").addEventListener("click", e => {
+  const el = e.target.closest(".d"); if (!el || el.classList.contains("vacio")) return;
+  const o = +el.dataset.o; const f = new Date(ini.getTime() + o * 86400000); diaSel = f;
+  const cl = o >= 0 && o < D[pr].length ? D[pr][o] : "-";
+  const cu = cuenta(o);
+  const mio = (yoPor[o] || []);
+  document.getElementById("hT").textContent = DIAS[f.getDay()].charAt(0).toUpperCase() + DIAS[f.getDay()].slice(1) + " " + f.getDate() + " de " + MESES[f.getMonth()].toLowerCase();
+  document.getElementById("hC").innerHTML = "<p>" + SIG[cl] + " <small>(" + (pr === "M" ? "mañana" : "tarde") + ")</small></p>"
+    + "<p>👥 " + (cu ? cu + " compañero" + (cu > 1 ? "s" : "") + " en lista de espera de " + (pr === "M" ? "mañana" : "tarde") : "Nadie en lista de espera de " + (pr === "M" ? "mañana" : "tarde")) + "</p>"
+    + mio.map(x => "<p>👉 <b>Tú vas el " + x[1] + "º</b> en " + x[3] + " (" + x[2] + ", " + (x[4] === "M" ? "mañana" : "tarde") + ")</p>").join("");
+  document.getElementById("ver").style.display = (cu || mio.length) && D.bot ? "block" : "none";
+  document.getElementById("hoja").style.display = "block";
+  if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+});
+document.getElementById("cer").onclick = () => { document.getElementById("hoja").style.display = "none"; };
+document.getElementById("ver").onclick = () => {
+  const s = iso(diaSel).replace(/-/g, "");
+  const url = "https://t.me/" + D.bot + "?start=ld_" + s + "_" + pr;
+  if (tg && tg.openTelegramLink) { tg.openTelegramLink(url); tg.close(); } else location.href = url;
+};
+pinta();
+</script>
+</body></html>
