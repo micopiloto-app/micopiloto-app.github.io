@@ -98,9 +98,43 @@ if (tg) { tg.ready(); tg.expand(); }
 const MESES = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
 let D;
 // Los datos van en ?d=... (Telegram usa el #... para lo suyo)
-const crudo = new URLSearchParams(location.search).get("d") || location.hash.slice(1).split("&")[0];
+// 📲 Icono en la pantalla de inicio: cada bot dice quién es en ?b= (mc, mca, cl, ct). Lo último que llegó desde el
+// bot se guarda en este móvil; si se abre desde el icono (sin datos en la dirección), se enseña eso, solo para ver.
+const QS = new URLSearchParams(location.search);
+const BOTS = {mc: "MiCopiloto_Oficial_bot", mca: "MiCopiloto_app_bot", cl: "CambiaLibranza_bot", ct: "CambiaTurnoBot"};
+const guarda = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
+const lee = k => { try { return localStorage.getItem(k); } catch (_) { return null; } };
+let QUIEN = QS.get("b") || "";
+let crudo = QS.get("d") || location.hash.slice(1).split("&")[0];
+if (/^tgWebApp/.test(crudo)) crudo = "";  // eso es de Telegram, no son tus datos
+let DE_MEMORIA = null;
+if (crudo) {
+  if (!QUIEN) QUIEN = "mc";
+  guarda("cal_" + QUIEN, JSON.stringify({d: crudo, t: Date.now()}));
+  guarda("cal_ultimo", QUIEN);
+} else {
+  if (!QUIEN) QUIEN = lee("cal_ultimo") || "mc";
+  try { DE_MEMORIA = JSON.parse(lee("cal_" + QUIEN) || "null"); } catch (_) {}
+  if (DE_MEMORIA) crudo = DE_MEMORIA.d;
+}
+function abrirBot() {
+  const u = "https://t.me/" + (BOTS[QUIEN] || BOTS.mc);
+  try { tg.openTelegramLink(u); } catch (_) { location.href = u; }
+}
 try { D = JSON.parse(decodeURIComponent(escape(atob(crudo.replace(/-/g,"+").replace(/_/g,"/"))))); }
-catch (e) { document.body.innerHTML = "<p style='padding:20px'>No hay datos. Ábrelo desde el bot.</p>"; throw e; }
+catch (e) {
+  document.body.innerHTML = "<div style='padding:28px;text-align:center;font-family:sans-serif'><div style='font-size:44px'>📅</div>"
+    + "<h2>Aún no tengo tus datos</h2><p>Abre el calendario <b>una vez desde el bot</b> y desde entonces también se abre con este icono.</p>"
+    + "<p><button id='irbot' style='font-size:17px;padding:12px 18px;border-radius:12px;border:0;background:#2481cc;color:#fff'>💬 Abrir el bot</button></p></div>";
+  document.getElementById("irbot").onclick = abrirBot;
+  throw e;
+}
+if (DE_MEMORIA) {
+  // Desde el icono: solo para ver (los cambios se hacen desde el bot) y con «hoy» puesto en el día de verdad
+  D.m = [{k: "v", n: "📅 Tu calendario", s: []}];
+  const h0 = new Date(), i0 = new Date(D.i + "T12:00:00");
+  D.hoy = Math.max(0, Math.round((new Date(h0.getFullYear(), h0.getMonth(), h0.getDate(), 12) - i0) / 864e5));
+}
 // 🔒 Mi Copiloto parado (se acabó la prueba o el pago): el calendario no se abre, ni desde un botón antiguo
 if (D.v) {
   const h_ = new Date(), hoyS = h_.getFullYear() + "-" + String(h_.getMonth() + 1).padStart(2, "0") + "-" + String(h_.getDate()).padStart(2, "0");
@@ -436,4 +470,39 @@ document.getElementById("hecho").onclick = () => {
   siguiente();
 };
 pinta();
+if (DE_MEMORIA) {  // aviso de qué día son los datos y cómo ponerlos al día
+  const av = document.getElementById("aviso"), f = new Date(DE_MEMORIA.t);
+  const dd = String(f.getDate()).padStart(2, "0") + "/" + String(f.getMonth() + 1).padStart(2, "0");
+  const hh = String(f.getHours()).padStart(2, "0") + ":" + String(f.getMinutes()).padStart(2, "0");
+  if (av) {
+    av.innerHTML = "📅 Datos del " + dd + " a las " + hh + ". Para ponerlos al día o pedir días, <u>ábrelo desde el bot</u> 👆";
+    av.style.cursor = "pointer"; av.onclick = abrirBot;
+    av.style.cssText += ";background:var(--tg-theme-bg-color,#fff);padding:8px 10px;bottom:0;font-size:14px";
+  }
+  try { tg.MainButton.setText("💬 Ir al bot"); tg.MainButton.show(); tg.MainButton.onClick(abrirBot); } catch (_) {}
+}
+// 📲 Ponerlo en la pantalla de inicio: la 1ª vez lo pregunta solo (el móvil pide confirmarlo con un toque);
+// con ?ic=1 (el botón del bot) lo vuelve a preguntar y, si ya está, lo dice.
+(function iconoInicio() {
+  const forzar = QS.get("ic") === "1", clave = "ic_" + QUIEN;
+  if (!tg || !tg.isVersionAtLeast || !tg.isVersionAtLeast("8.0") || !tg.checkHomeScreenStatus) {
+    if (forzar) popup({title: "📲 Icono en el móvil", message: "Tu Telegram no deja hacerlo desde aquí. Actualiza Telegram y vuelve a probar."});
+    return;
+  }
+  if (!forzar && lee(clave)) return;  // ya se preguntó una vez: no se insiste
+  setTimeout(() => {
+    try {
+      tg.checkHomeScreenStatus(st => {
+        if (st === "added") { guarda(clave, "si"); if (forzar) popup({title: "📲 Ya lo tienes", message: "El icono ya está en tu pantalla de inicio."}); return; }
+        if (st === "unsupported") {
+          if (forzar) popup({title: "📲 Icono en el móvil", message: "Tu móvil no deja ponerlo desde aquí. En Android: en el chat del bot, ⋮ → Añadir a la pantalla de inicio."});
+          return;
+        }
+        guarda(clave, "preguntado");
+        try { tg.addToHomeScreen(); } catch (_) {}
+      });
+    } catch (_) {}
+  }, 1200);
+  try { tg.onEvent("homeScreenAdded", () => guarda(clave, "si")); } catch (_) {}
+})();
 </script></body></html>
