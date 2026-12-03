@@ -606,6 +606,7 @@ if (DE_MEMORIA) {  // aviso de qué día son los datos y cómo ponerlos al día
 // con ?ic=1 (el botón del bot) lo vuelve a preguntar y, si ya está, lo dice.
 function iconoInicio(aMano) {
   const forzar = aMano === true || QS.get("ic") === "1", clave = "ic_" + QUIEN;
+  if (!forzar) return;  // ya no se pregunta solo: el icono se pone desde el perfil del bot (⋮ → Añadir a la pantalla de inicio)
   if (!tg || !tg.isVersionAtLeast || !tg.isVersionAtLeast("8.0") || !tg.checkHomeScreenStatus) {
     if (forzar) popup({title: "📲 Icono en el móvil", message: "Tu Telegram no deja hacerlo desde aquí. Actualiza Telegram y vuelve a probar."});
     return;
