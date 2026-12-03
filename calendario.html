@@ -123,6 +123,31 @@ function abrirBot() {
 }
 // 📲 Abierto desde «Abrir» o desde el icono del móvil (sin datos): directo al chat del bot, con sus botones.
 // El calendario completo (pedir, anular, cambiar…) solo funciona abierto desde el botón del bot.
+// 📲 Desde el botón «Ponerme el icono en el móvil» del bot (t.me/bot?startapp=icono): pantalla para poner el icono
+const INICIO = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || QS.get("tgWebAppStartParam") || "";
+if (!crudo && INICIO === "icono") {
+  const est = "font-family:sans-serif;padding:36px 24px;text-align:center;color:var(--tg-theme-text-color,#222)";
+  const bt = "font-size:18px;padding:14px 20px;border-radius:14px;border:0;background:#2481cc;color:#fff;width:100%;max-width:340px";
+  const pinta_ = (ico, tit, txt, boton) => {
+    document.body.innerHTML = `<div style="${est}"><div style="font-size:56px">${ico}</div><h2>${tit}</h2><p style="font-size:16px;line-height:1.4">${txt}</p>`
+      + (boton ? `<p><button id="b1" style="${bt}">${boton}</button></p>` : "") + `<p><button id="b2" style="${bt};background:none;color:#2481cc;border:1px solid #2481cc">💬 Volver al bot</button></p></div>`;
+    const b1 = document.getElementById("b1"); if (b1) b1.onclick = poner;
+    document.getElementById("b2").onclick = () => { abrirBot(); setTimeout(() => { try { tg.close(); } catch (_) {} }, 400); };
+  };
+  const listo = () => pinta_("✅", "¡Listo!", "Ya tienes el icono en la pantalla de inicio del móvil. Tócalo y entras directo al bot.");
+  const manual = () => pinta_("📲", "Ponlo a mano", "Tu móvil no deja ponerlo desde aquí. En Android: en el chat del bot, toca ⋮ arriba a la derecha → <b>Añadir a la pantalla de inicio</b>.");
+  function poner() {
+    try { tg.onEvent("homeScreenAdded", listo); } catch (_) {}
+    try { tg.addToHomeScreen(); } catch (_) { manual(); }
+  }
+  const NOM = {cl: "Cambia Libranza", ct: "Cambia Turno"}[QUIEN] || "Mi Copiloto";
+  pinta_("📲", NOM + " como una app", "Ponte el icono en la pantalla de inicio del móvil y entra de un toque, sin buscar el chat.<br><br>Toca el botón y dile <b>Añadir</b>.", "📲 Añadir a la pantalla de inicio");
+  try {
+    if (!tg.isVersionAtLeast || !tg.isVersionAtLeast("8.0")) manual();
+    else tg.checkHomeScreenStatus(st => { if (st === "added") pinta_("✅", "Ya lo tienes", "El icono ya está en la pantalla de inicio de tu móvil."); else if (st === "unsupported") manual(); });
+  } catch (_) {}
+  throw new Error("icono");
+}
 if (!crudo) {
   document.body.innerHTML = "<div style='padding:40px;text-align:center;font-family:sans-serif'><div style='font-size:44px'>🚀</div><p>Abriendo el bot…</p></div>";
   abrirBot();
