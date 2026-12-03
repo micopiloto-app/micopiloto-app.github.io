@@ -117,8 +117,8 @@ if (crudo) {
 } else {
   if (!QUIEN) QUIEN = lee("cal_ultimo") || "mc";
 }
-function abrirBot() {
-  const u = "https://t.me/" + (BOTS[QUIEN] || BOTS.mc);
+function abrirBot(atajo) {
+  const u = "https://t.me/" + (BOTS[QUIEN] || BOTS.mc) + (typeof atajo === "string" && atajo ? "?start=" + atajo : "");
   try { tg.openTelegramLink(u); } catch (_) { location.href = "tg://resolve?domain=" + (BOTS[QUIEN] || BOTS.mc); }
 }
 // 📲 Abierto desde «Abrir» o desde el icono del móvil (sin datos): directo al chat del bot, con sus botones.
@@ -134,13 +134,24 @@ if (!crudo && !PONER) {
     // Intenta abrir el chat solo; por si el móvil no lo deja sin tocar nada, queda un botón grande para hacerlo.
     const NOM_ = {cl: "Cambia Libranza", ct: "Cambia Turno"}[QUIEN] || "Mi Copiloto";
     document.body.innerHTML = "<div style='padding:44px 24px;text-align:center;font-family:sans-serif;color:var(--tg-theme-text-color,#222)'>"
-      + "<div style='font-size:56px'>🚀</div><h2>" + NOM_ + "</h2><p style='font-size:16px'>Abriendo el chat…</p>"
-      + "<p><button id='irbot' style='font-size:18px;padding:14px 20px;border-radius:14px;border:0;background:#2481cc;color:#fff;width:100%;max-width:340px'>💬 Abrir " + NOM_ + "</button></p></div>";
-    document.getElementById("irbot").onclick = abrirBot;
-    try { tg.MainButton.setText("💬 Abrir " + NOM_); tg.MainButton.show(); tg.MainButton.onClick(abrirBot); } catch (_) {}
-    abrirBot();
-    // Telegram a veces no deja abrir el chat sin un toque: segundo intento, navegando al enlace del bot
-    setTimeout(() => { try { location.href = "https://t.me/" + (BOTS[QUIEN] || BOTS.mc); } catch (_) {} }, 350); };
+      + "<div style='font-size:56px'>🚀</div><h2>" + NOM_ + "</h2><p style='font-size:15px;opacity:.75'>Toca para entrar, o ve directo a:</p>"
+      + "<p><button id='irbot' style='font-size:18px;padding:14px 20px;border-radius:14px;border:0;background:#2481cc;color:#fff;width:100%;max-width:340px'>💬 Abrir " + NOM_ + "</button></p>"
+      + "<div id='atajos' style='display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:340px;margin:18px auto 0'></div></div>";
+    document.getElementById("irbot").onclick = () => abrirBot();
+    // ⚡ Atajos: entras al bot y ya te contesta con eso
+    const AT = {mc: [["🚌", "Mi turno de hoy", "turno"], ["🔴", "Mis libres", "libres"], ["💶", "Lo de hoy", "dinero"], ["🚍", "En ruta", "ruta"]],
+                cl: [["🤝", "Mis cambios", "cambios"], ["🏖", "Mis vacaciones", "vacas"]],
+                ct: [["🔁", "Cambiar un turno", "cambiar"], ["🤝", "Mis cambios", "cambios"]]}[QUIEN === "mca" ? "mc" : QUIEN] || [];
+    const caja = document.getElementById("atajos");
+    AT.forEach(([ic, tx, k]) => {
+      const b = document.createElement("button");
+      b.style.cssText = "font-size:15px;padding:14px 8px;border-radius:14px;border:1px solid #2481cc33;background:var(--tg-theme-secondary-bg-color,#f2f4f7);color:var(--tg-theme-text-color,#222)";
+      b.innerHTML = "<div style='font-size:26px'>" + ic + "</div>" + tx;
+      b.onclick = () => abrirBot(k);
+      caja.appendChild(b);
+    });
+    try { tg.MainButton.setText("💬 Abrir " + NOM_); tg.MainButton.show(); tg.MainButton.onClick(() => abrirBot()); } catch (_) {}
+    abrirBot(); };
   try {
     if (tg && tg.isVersionAtLeast && tg.isVersionAtLeast("8.0") && tg.checkHomeScreenStatus) {
       tg.checkHomeScreenStatus(st => {
