@@ -135,8 +135,11 @@ try { D = abrirDatos(crudo); }
 catch (e) {
   document.body.innerHTML = "<div style='padding:28px;text-align:center;font-family:sans-serif'><div style='font-size:44px'>📅</div>"
     + "<h2>Aún no tengo tus datos</h2><p>Abre el calendario <b>una vez desde el bot</b> y desde entonces también se abre con este icono.</p>"
-    + "<p><button id='irbot' style='font-size:17px;padding:12px 18px;border-radius:12px;border:0;background:#2481cc;color:#fff'>💬 Abrir el bot</button></p></div>";
+    + "<p><button id='irbot' style='font-size:17px;padding:12px 18px;border-radius:12px;border:0;background:#2481cc;color:#fff'>💬 Abrir el bot</button></p>"
+    + "<p><button id='poner' style='font-size:15px;padding:10px 16px;border-radius:12px;border:1px solid #2481cc;background:none;color:#2481cc'>📲 Poner el icono en el móvil</button></p></div>";
   document.getElementById("irbot").onclick = abrirBot;
+  document.getElementById("poner").onclick = () => iconoInicio(true);
+  iconoInicio();
   throw e;
 }
 if (DE_MEMORIA) {
@@ -493,8 +496,8 @@ if (DE_MEMORIA) {  // aviso de qué día son los datos y cómo ponerlos al día
 }
 // 📲 Ponerlo en la pantalla de inicio: la 1ª vez lo pregunta solo (el móvil pide confirmarlo con un toque);
 // con ?ic=1 (el botón del bot) lo vuelve a preguntar y, si ya está, lo dice.
-(function iconoInicio() {
-  const forzar = QS.get("ic") === "1", clave = "ic_" + QUIEN;
+function iconoInicio(aMano) {
+  const forzar = aMano === true || QS.get("ic") === "1", clave = "ic_" + QUIEN;
   if (!tg || !tg.isVersionAtLeast || !tg.isVersionAtLeast("8.0") || !tg.checkHomeScreenStatus) {
     if (forzar) popup({title: "📲 Icono en el móvil", message: "Tu Telegram no deja hacerlo desde aquí. Actualiza Telegram y vuelve a probar."});
     return;
@@ -512,7 +515,8 @@ if (DE_MEMORIA) {  // aviso de qué día son los datos y cómo ponerlos al día
         try { tg.addToHomeScreen(); } catch (_) {}
       });
     } catch (_) {}
-  }, 1200);
+  }, aMano === true ? 0 : 1200);
   try { tg.onEvent("homeScreenAdded", () => guarda(clave, "si")); } catch (_) {}
-})();
+}
+iconoInicio();
 </script></body></html>
