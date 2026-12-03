@@ -70,6 +70,7 @@ font-size:16px;font-weight:600}
 <div id="vp"><div id="tira"></div></div>
 <div id="nbar"></div>
 <div class="ley" id="ley"></div>
+<div id="promo" style="display:none;margin:14px 12px 0;padding:10px 12px;border-radius:12px;font-size:13px;line-height:1.35;background:var(--tg-theme-secondary-bg-color,#f2f4f7);color:var(--tg-theme-text-color,#222);cursor:pointer">🚀 Con <b>Mi Copiloto</b> verías aquí también tus <b>turnos</b>, tus <b>viajes</b> y tus <b>notas</b>. <u>Pruébalo</u></div>
 <div id="aviso"></div>
 <button id="otro">🔴 Cualquiera de mis libres (lo hablamos)</button>
 <button id="hecho">Hecho</button>
@@ -496,6 +497,16 @@ document.getElementById("hecho").onclick = () => {
   siguiente();
 };
 pinta();
+if (QUIEN === "cl" || QUIEN === "ct") {  // 🚀 en los bots gratis: una línea discreta para probar Mi Copiloto
+  const pr = document.getElementById("promo");
+  if (pr) {
+    pr.style.display = "block";
+    pr.onclick = () => {
+      const u = "https://t.me/" + BOTS[QUIEN] + "?start=mcop";  // lo enseña su bot (y cuenta cuántos lo tocan)
+      try { tg.openTelegramLink(u); } catch (_) { location.href = u; }
+    };
+  }
+}
 if (DE_MEMORIA) {  // aviso de qué día son los datos y cómo ponerlos al día
   const av = document.getElementById("aviso"), f = new Date(DE_MEMORIA.t);
   const dd = String(f.getDate()).padStart(2, "0") + "/" + String(f.getMonth() + 1).padStart(2, "0");
