@@ -49,6 +49,8 @@ background:var(--sec);position:relative}
 #ed h3{margin:4px 0 12px;font-size:18px}
 .nota{display:flex;align-items:center;gap:8px;background:var(--sec);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:15px}
 .nota span{flex:1;word-break:break-word}.nota b{font-size:18px;color:#E24B4A;padding:0 4px}
+#nbar{display:none;background:var(--sec);border-radius:12px;padding:10px 12px;margin:10px 2px 4px;font-size:15px;line-height:1.35}
+#nbar .nt{word-break:break-word;margin-top:4px}#nbar .ne{float:right;color:var(--btn);font-weight:600;padding-left:10px}
 #edt{width:100%;min-height:90px;border-radius:10px;border:1px solid var(--sec);background:var(--sec);color:var(--tx);font-size:16px;padding:10px;font-family:inherit}
 .edb{display:flex;gap:8px;margin-top:10px}.edb button{flex:1;padding:13px;border:0;border-radius:12px;font-size:16px;font-weight:600}
 #eda{background:var(--sec);color:var(--tx)}#edok{background:var(--btn);color:var(--btx)}
@@ -65,6 +67,7 @@ font-size:16px;font-weight:600}
 <textarea id="edt" maxlength="200" placeholder="Escribe una nota para este día (cita médica, cumpleaños, recoger a los niños…)"></textarea>
 <div class="edb"><button id="eda">➕ Añadir otra</button><button id="edok">Listo</button></div></div>
 <div id="vp"><div id="tira"></div></div>
+<div id="nbar"></div>
 <div class="ley" id="ley"></div>
 <div id="aviso"></div>
 <button id="otro">🔴 Cualquiera de mis libres (lo hablamos)</button>
@@ -118,7 +121,8 @@ const fmt = n => { const f = fechaDe(n); return String(f.getDate()).padStart(2, 
 const H = D.h || {};
 const Y = D.y || {};
 const K = D.k || {};  // 🔁 cambios: "b" buscas, "d" das (propuestos en Cambia Libranza), "h" hecho
-const KT = {b: "🔁 busco", d: "🔁 doy", h: "🔁 cambiado", t: "🔁 turno", s: "📎 sellada"};
+const KT = {b: "🔁 busco", d: "🔁 doy", h: "🔁 cambiado", t: "🔁 turno", s: "📎 sellada", r: "📩 te proponen", e: "⏳ esperas", m: "🔎 encajan"};
+const KX = D.kx || {};  // 🤝 «Mis cambios» (Cambia Libranza): lo de cada día marcado, para enseñarlo al tocarlo
 const NOTAS = {}; Object.entries(D.no || {}).forEach(([n, v]) => NOTAS[n] = v.slice());  // 📝 notas de cada día
 const notasCambio = new Set();  // días cuyas notas has tocado
 const R = D.r || {};  // ⭐ días que te conviene pedir: [índice de inicio del puente, fin, cuántos pides]  // tipo de libre pedido o concedido (L26, L06…)  // horas del turno de cada día (si ya está nombrado)
@@ -141,6 +145,7 @@ let cur = 0;
 if (D.a) { const a = new Date(D.a + "T12:00:00"); cur = Math.max(0, meses.findIndex(m => m.getFullYear() === a.getFullYear() && m.getMonth() === a.getMonth())); }
 const tira = document.getElementById("tira");
 function pinta() {
+  if (window.__notaN != null) notaBar(window.__notaN);  // (las notas del último día tocado, al día)
   modos.forEach(m => m.el && m.el.classList.toggle("on", m === modo));
   tira.innerHTML = "";
   meses.forEach(m => {
@@ -198,22 +203,41 @@ function cuenta() {
   modos.forEach(m => { m.sel.forEach(n => { if (!m.ini.has(n)) mas++; }); m.ini.forEach(n => { if (!m.sel.has(n)) menos++; }); });
   document.getElementById("hecho").textContent = mas + menos ? `Hecho · ${mas ? mas + " nuevo" + (mas > 1 ? "s" : "") : ""}${mas && menos ? ", " : ""}${menos ? menos + " quitado" + (menos > 1 ? "s" : "") : ""}` : "Cerrar";
 }
+// 📝 Las notas del día que tocas, enteras, debajo del calendario (en cualquier pestaña)
+const nbar = document.getElementById("nbar");
+function notaBar(n) {
+  window.__notaN = n;
+  const l = NOTAS[n] || [];
+  if (!l.length || modo.k === "n") { nbar.style.display = "none"; return; }
+  const f = fechaDe(n);
+  nbar.innerHTML = `<span class="ne" id="nbe">✏️ Editar</span><b>📝 ${DS[f.getDay()]} ${fmt(n)}</b>`
+    + l.map(x => `<div class="nt">• ${x.replace(/[<>&]/g, "")}</div>`).join("");
+  nbar.style.display = "block";
+  document.getElementById("nbe").onclick = () => abreNotas(n);
+}
+// (para los avisos de Telegram, que tienen poco sitio: las notas en corto; enteras, debajo del calendario)
+function notaCorta(n, sitio) {
+  const l = NOTAS[n] || []; if (!l.length || sitio < 20) return "";
+  let t = "\n📝 " + l.join("\n📝 ");
+  return t.length > sitio ? t.slice(0, sitio - 22) + "… (abajo, entera)" : t;
+}
 tira.addEventListener("click", ev => {
   const el = ev.target.closest(".d"); if (!el) return;
   const n = +el.dataset.n;
   const cd = D.c[n];
+  notaBar(n);
   if (modo.k === "n") { if (n >= 0 && n < N) abreNotas(n); return; }
   // 📎 Día con la petición sellada de un cambio: verla
   const KI = D.ki || {};  // «Cambio de turno con Luis (nº 67890)»
   if (K[n] === "s" && tg && tg.showPopup && tg.sendData) {
-    popup({title: `📎 Cambio del ${fmt(n)}`, message: (KI[n] ? KI[n] + ".\n" : "") + "Tienes guardada la petición sellada de este cambio.",
+    popup({title: `📎 Cambio del ${fmt(n)}`, message: (KI[n] ? KI[n] + ".\n" : "") + "Tienes guardada la petición sellada de este cambio." + notaCorta(n, 120),
       buttons: [{id: "v", type: "default", text: "📎 Ver la petición"}].concat(D.t === "Mi Copiloto" ? [{id: "q", type: "destructive", text: "🗑 Quitar"}] : []).concat([{type: "cancel"}])},
       id => { if (id === "v") tg.sendData(JSON.stringify({i: D.i, ver: n})); if (id === "q") tg.sendData(JSON.stringify({i: D.i, quita: n})); });
     return;
   }
   // 🔁 Cambio ya cerrado con un compañero: con quién y de qué
   if (K[n] === "h" && (KI[n] || D.t === "Mi Copiloto") && tg && tg.showPopup && tg.sendData) {
-    popup({title: `🔁 Cambio del ${fmt(n)}`, message: (KI[n] ? KI[n] + ".\nLa petición sellada, cuando te la manden, se guarda aquí." : "Tienes un cambio este día."),
+    popup({title: `🔁 Cambio del ${fmt(n)}`, message: (KI[n] ? KI[n] + ".\nLa petición sellada, cuando te la manden, se guarda aquí." : "Tienes un cambio este día.") + notaCorta(n, 100),
       buttons: [{type: "ok"}].concat(D.t === "Mi Copiloto" ? [{id: "q", type: "destructive", text: "🗑 Quitar"}] : [])},
       id => { if (id === "q") tg.sendData(JSON.stringify({i: D.i, quita: n})); });
     return;
@@ -225,8 +249,8 @@ tira.addEventListener("click", ev => {
     if (cd === "o") bts.push({id: "a", type: "destructive", text: "🗑 Anularlo"});
     bts.push({type: "cancel"});
     popup({title: cd === "o" ? `✅ Concedido el ${fmt(n)}${ti}` : `⏳ En espera el ${fmt(n)}${ti}`,
-      message: cd === "o" ? "Lo puedes cambiar con un compañero o anularlo (el libre vuelve a quedar disponible)."
-                          : "Mientras esperas, puedes buscar a un compañero que te lo cambie.", buttons: bts},
+      message: (cd === "o" ? "Lo puedes cambiar con un compañero o anularlo (el libre vuelve a quedar disponible)."
+                           : "Mientras esperas, puedes buscar a un compañero que te lo cambie.") + notaCorta(n, 160), buttons: bts},
       id => {
         if (id !== "c" && id !== "a") return;
         const m = modos.find(x => x.k === id); if (!m) return;
@@ -239,7 +263,8 @@ tira.addEventListener("click", ev => {
   // al tocar un libre que viene, se puede llevar a Cambia Libranza para cambiarlo
   if (D.t === "Mi Copiloto" && tg && tg.showPopup && tg.sendData && modo.k !== "v" && !modo.sel.has(n)) {
     if (cd === "l" && n > hoyI) {
-      popup({title: `🔴 Libras el ${fmt(n)}`, message: "¿Quieres cambiar este libre con un compañero de tu estación? Te lo llevo a Cambia Libranza ya apuntado.",
+      const m_ = "¿Quieres cambiar este libre con un compañero de tu estación? Te lo llevo a Cambia Libranza ya apuntado.";
+      popup({title: `🔴 Libras el ${fmt(n)}`, message: m_ + notaCorta(n, 250 - m_.length),
         buttons: [{id: "d", type: "default", text: "🤝 Cambiarlo"}, {type: "cancel"}]},
         id => { if (id === "d") tg.sendData(JSON.stringify({i: D.i, doy: n})); });
       return;
@@ -250,8 +275,8 @@ tira.addEventListener("click", ev => {
         + (hs === "?" ? "" : hs.split("+").map((x, i) => (hs.includes("+") ? (i ? "2ª parte: " : "1ª parte: ") : "🕐 ") + x.replace("-", " a ")).join("\n"))
         + (bu ? "\n🚌 Autobús: " + bu.split(",").join(" y ") : "")
         + (co ? "\n🚍 Coche del cuadro: " + co.split(",").join(" y ") : "")
-        + ((NOTAS[n] || []).length ? "\n📝 " + NOTAS[n].join(" · ") : "")
         + (pv === "p" ? "\n📅 Previsto: aún no nombrado." : "");
+      txt += notaCorta(n, 250 - txt.length);
       if (txt.length > 250) txt = txt.slice(0, 247) + "…";
       const bts = [];
       if (PUEDE[modo.k] && PUEDE[modo.k](cd) && n > hoyI && !(modo.k === "p" && !PREV(n))) bts.push({id: "s", type: "default", text: modo.k === "p" ? "📌 Marcarlo para pedir" : modo.k === "c" ? "🤝 Ver quién libra ese día" : "✔️ Elegirlo"});
@@ -266,6 +291,14 @@ tira.addEventListener("click", ev => {
     }
   }
   if ((modo.k === "v" || el.classList.contains("x")) && !el.classList.contains("sel")) {
+    if (KX[n]) {  // 🤝 un cambio en marcha ese día
+      const txt = fmt(n) + "\n" + KX[n] + "\n\nPara contestar o verlo entero: vuelve al bot → 🤝 Mis cambios.";
+      if (tg && tg.showAlert) tg.showAlert(txt); else document.getElementById("aviso").textContent = txt;
+      return;
+    }
+    if (modo.k === "v" && D.c[n] === "l" && !H[n]) {
+      if (tg && tg.showAlert) tg.showAlert(fmt(n) + "\n🌴 Libras este día."); return;
+    }
     if (H[n]) {  // día con turno: se enseña qué hiciste (o harás)
       const [hs, lt, co, bu, pv] = H[n].split("|"), [ln, tn] = (lt || "/").split("/");
       const txt = `${fmt(n)}${ln ? " · Línea " + ln.replace(/^0+/, "") : ""}${tn ? " · Turno " + tn : ""}\n`
@@ -281,7 +314,7 @@ tira.addEventListener("click", ev => {
   if (R[n] && !modo.sel.has(n) && (modo.k === "p" || modo.k === "c") && tg && tg.showPopup) {
     const [a, b, k] = R[n], largo = b - a + 1;
     popup({title: "⭐ Te conviene pedirlo",
-      message: `Pidiendo ${k > 1 ? k + " días (este y los siguientes)" : "solo este"} libras del ${fmt(a)} al ${fmt(b)}: ${largo} días seguidos.`,
+      message: `Pidiendo ${k > 1 ? k + " días (este y los siguientes)" : "solo este"} libras del ${fmt(a)} al ${fmt(b)}: ${largo} días seguidos.` + notaCorta(n, 150),
       buttons: [{id: "p", type: "default", text: "📌 Pedir por generado"}, {id: "c", type: "default", text: "🤝 Cambiar con compañero"}, {type: "cancel"}]},
       id => {
         if (id !== "p" && id !== "c") return;
