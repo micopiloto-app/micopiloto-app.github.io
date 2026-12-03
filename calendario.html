@@ -3,6 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Mi calendario</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako_inflate.min.js"></script>
 <style>
 :root{--bg:var(--tg-theme-bg-color,#fff);--tx:var(--tg-theme-text-color,#111);--sub:var(--tg-theme-hint-color,#888);
 --btn:var(--tg-theme-button-color,#534AB7);--btx:var(--tg-theme-button-text-color,#fff);--sec:var(--tg-theme-secondary-bg-color,#f1f1f1)}
@@ -121,7 +122,16 @@ function abrirBot() {
   const u = "https://t.me/" + (BOTS[QUIEN] || BOTS.mc);
   try { tg.openTelegramLink(u); } catch (_) { location.href = u; }
 }
-try { D = JSON.parse(decodeURIComponent(escape(atob(crudo.replace(/-/g,"+").replace(/_/g,"/"))))); }
+// «z~…» = datos comprimidos (para que la dirección no sea demasiado larga); sin «z~», el formato antiguo
+function abrirDatos(t) {
+  if (t.startsWith("z~")) {
+    const bin = atob(t.slice(2).replace(/-/g, "+").replace(/_/g, "/"));
+    const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    return JSON.parse(pako.inflateRaw(u8, {to: "string"}));
+  }
+  return JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g,"+").replace(/_/g,"/")))));
+}
+try { D = abrirDatos(crudo); }
 catch (e) {
   document.body.innerHTML = "<div style='padding:28px;text-align:center;font-family:sans-serif'><div style='font-size:44px'>📅</div>"
     + "<h2>Aún no tengo tus datos</h2><p>Abre el calendario <b>una vez desde el bot</b> y desde entonces también se abre con este icono.</p>"
