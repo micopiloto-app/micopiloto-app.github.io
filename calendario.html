@@ -116,12 +116,18 @@ if (crudo) {
   guarda("cal_ultimo", QUIEN);
 } else {
   if (!QUIEN) QUIEN = lee("cal_ultimo") || "mc";
-  try { DE_MEMORIA = JSON.parse(lee("cal_" + QUIEN) || "null"); } catch (_) {}
-  if (DE_MEMORIA) crudo = DE_MEMORIA.d;
 }
 function abrirBot() {
   const u = "https://t.me/" + (BOTS[QUIEN] || BOTS.mc);
   try { tg.openTelegramLink(u); } catch (_) { location.href = u; }
+}
+// 📲 Abierto desde «Abrir» o desde el icono del móvil (sin datos): directo al chat del bot, con sus botones.
+// El calendario completo (pedir, anular, cambiar…) solo funciona abierto desde el botón del bot.
+if (!crudo) {
+  document.body.innerHTML = "<div style='padding:40px;text-align:center;font-family:sans-serif'><div style='font-size:44px'>🚀</div><p>Abriendo el bot…</p></div>";
+  abrirBot();
+  setTimeout(() => { try { tg.close(); } catch (_) {} }, 400);
+  throw new Error("al bot");
 }
 // «z~…» = datos comprimidos (para que la dirección no sea demasiado larga); sin «z~», el formato antiguo
 function abrirDatos(t) {
