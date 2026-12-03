@@ -138,7 +138,9 @@ if (!crudo && !PONER) {
       + "<p><button id='irbot' style='font-size:18px;padding:14px 20px;border-radius:14px;border:0;background:#2481cc;color:#fff;width:100%;max-width:340px'>💬 Abrir " + NOM_ + "</button></p></div>";
     document.getElementById("irbot").onclick = abrirBot;
     try { tg.MainButton.setText("💬 Abrir " + NOM_); tg.MainButton.show(); tg.MainButton.onClick(abrirBot); } catch (_) {}
-    abrirBot(); };
+    abrirBot();
+    // Telegram a veces no deja abrir el chat sin un toque: segundo intento, navegando al enlace del bot
+    setTimeout(() => { try { location.href = "https://t.me/" + (BOTS[QUIEN] || BOTS.mc); } catch (_) {} }, 350); };
   try {
     if (tg && tg.isVersionAtLeast && tg.isVersionAtLeast("8.0") && tg.checkHomeScreenStatus) {
       tg.checkHomeScreenStatus(st => {
