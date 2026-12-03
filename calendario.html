@@ -176,7 +176,7 @@ const R = D.r || {};  // ⭐ días que te conviene pedir: [índice de inicio del
 // Qué se puede tocar en cada modo
 // 📅 Turno previsto (aún no nombrado): el día se puede pedir, cambiar o apuntar notas igual que cualquier otro
 const PREV = n => !!(H[n] && H[n].split("|")[4] === "p");
-const PUEDE = {n: c => true, v: c => false, q: c => ".epf".includes(c), o: c => c === "l", p: c => ".f".includes(c), g: c => c === "l", h: c => ".epf".includes(c), a: c => "oep".includes(c), c: c => c !== "-"};
+const PUEDE = {t: c => !"lv-".includes(c), n: c => true, v: c => false, q: c => ".epf".includes(c), o: c => c === "l", p: c => ".f".includes(c), g: c => c === "l", h: c => ".epf".includes(c), a: c => "oep".includes(c), c: c => c !== "-"};
 const modos = D.m.map(m => ({k: m.k, n: m.n, ini: new Set(m.s), sel: new Set(m.s)}));
 let modo = modos.find(m => m.k === new URLSearchParams(location.search).get("k")) || modos[0];
 document.getElementById("tit").textContent = D.t || "";
@@ -242,7 +242,7 @@ function mueve(anima = true) {
 }
 function cuenta() {
   if (modo.k === "n") { const k = notasCambio.size; document.getElementById("hecho").textContent = k ? `Guardar notas · ${k} día${k > 1 ? "s" : ""}` : "Toca un día para apuntar una nota"; return; }
-  if (modo.k === "v") { document.getElementById("hecho").style.display = "none"; return; }  // 👀 solo ver (calendario para la familia)
+  if (modo.k === "v" || modo.k === "t") { document.getElementById("hecho").style.display = "none"; return; }  // 👀 solo ver (calendario para la familia)
   if (modo.k === "h") { document.getElementById("hecho").textContent = modo.sel.size ? `Quiero ${modo.sel.size} día${modo.sel.size > 1 ? "s" : ""} a cambio · Seguir` : "Cualquier día (lo habláis) · Seguir"; return; }
   if (modo.k === "c") { const k = modo.sel.size; document.getElementById("hecho").textContent = k ? `Ver quién libra · ${k} día${k > 1 ? "s" : ""}` : "Toca los días que quieres cambiar"; return; }
   if (modo.k === "g") { document.getElementById("hecho").textContent = modo.sel.size ? `Doy ${modo.sel.size} día${modo.sel.size > 1 ? "s" : ""} · Seguir` : "Elige tus libres o toca el botón de arriba"; return; }
@@ -337,6 +337,19 @@ tira.addEventListener("click", ev => {
         });
       return;
     }
+  }
+  // 🔁 Cambia Turno: tocas el día que trabajas y sigue en el bot (te saca tu turno y te pregunta qué buscas)
+  if (modo.k === "t") {
+    if (n < hoyI || n >= N) return;
+    if ("lv".includes(cd)) {
+      popup({title: (cd === "l" ? "🔴 Libras el " : "🏖 Vacaciones el ") + fmt(n), message: "Ese día no tienes turno que cambiar. Elige un día que trabajes."});
+      return;
+    }
+    const extra = KX[n] ? "\n\nYa tienes algo ese día:\n" + KX[n] : "";
+    popup({title: "🔁 Cambiar el turno del " + fmt(n), message: ("Te saco tu turno y me dices qué buscas." + extra).slice(0, 250),
+      buttons: [{id: "s", type: "default", text: "🔁 Cambiar este día"}, {type: "cancel"}]},
+      id => { if (id === "s" && tg && tg.sendData) tg.sendData(JSON.stringify({i: D.i, ct: n})); });
+    return;
   }
   if ((modo.k === "v" || el.classList.contains("x")) && !el.classList.contains("sel")) {
     if (KX[n]) {  // 🤝 un cambio en marcha ese día
