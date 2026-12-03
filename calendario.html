@@ -275,7 +275,8 @@ tira.addEventListener("click", ev => {
         + (hs === "?" ? "" : hs.split("+").map((x, i) => (hs.includes("+") ? (i ? "2ª parte: " : "1ª parte: ") : "🕐 ") + x.replace("-", " a ")).join("\n"))
         + (bu ? "\n🚌 Autobús: " + bu.split(",").join(" y ") : "")
         + (co ? "\n🚍 Coche del cuadro: " + co.split(",").join(" y ") : "")
-        + (pv === "p" ? "\n📅 Previsto: aún no nombrado." : "");
+        + (pv === "p" ? "\n📅 Previsto: aún no nombrado." : "")
+        + ((D.vj || {})[n] ? "\n" + D.vj[n].split("\n")[0] : "");  // 🧭 sus viajes
       txt += notaCorta(n, 250 - txt.length);
       if (txt.length > 250) txt = txt.slice(0, 247) + "…";
       const bts = [];
@@ -306,6 +307,7 @@ tira.addEventListener("click", ev => {
         + (bu ? "\n🚌 Autobús: " + bu.split(",").join(" y ") : "")
         + (co ? "\nCoche del cuadro: " + co.split(",").join(" y ") : "")
         + ((NOTAS[n] || []).length ? "\n📝 " + NOTAS[n].join("\n📝 ") : "")
+        + ((D.vj || {})[n] ? "\n\n" + D.vj[n] : "")  // 🧭 sus viajes (del horario de servicio)
         + (pv === "p" ? "\n\n📅 Previsto: aún no te lo han nombrado. Cada día a las 15:00 lo cotejo con el nombramiento." : "");
       if (tg && tg.showAlert) tg.showAlert(txt); else document.getElementById("aviso").textContent = txt;
     }
