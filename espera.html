@@ -3,6 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Calendario y listas de espera</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako_inflate.min.js"></script>
 <style>
 :root{--bg:var(--tg-theme-bg-color,#fff);--tx:var(--tg-theme-text-color,#111);--sub:var(--tg-theme-hint-color,#888);
 --btn:var(--tg-theme-button-color,#534AB7);--btx:var(--tg-theme-button-text-color,#fff);--sec:var(--tg-theme-secondary-bg-color,#f1f1f1)}
@@ -26,6 +27,9 @@ font-size:17px;font-weight:600;background:#f2f2f2;color:#111;position:relative;c
 .d.pas{opacity:.45}
 .d.hoy{text-decoration:underline}
 .cu{position:absolute;top:2px;right:4px;font-size:9px;font-weight:700;opacity:.85}
+.mi{position:absolute;top:1px;left:3px;font-size:10px;line-height:1}
+.d.mv{box-shadow:inset 0 0 0 3px #1D9E75}.d.mo{box-shadow:inset 0 0 0 3px #3B8C2A}.d.me{box-shadow:inset 0 0 0 3px #EF9F27}
+.d.mp{box-shadow:inset 0 0 0 3px #7F77DD}.d.mm{box-shadow:inset 0 0 0 3px #7F77DD}.d.ml{box-shadow:inset 0 0 0 2px #888}
 .yo{display:block;font-size:9px;font-weight:700;background:#FAC775;color:#412402;border-radius:6px;padding:0 4px;margin-top:2px}
 .ley{font-size:13px;color:var(--sub);margin:14px 14px 0;line-height:1.7}
 .ley i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
@@ -47,6 +51,9 @@ box-shadow:0 -4px 20px rgba(0,0,0,.25);padding:16px 16px 22px;z-index:5}
 <div class="cab"><span class="fl" id="ant">‹</span><b id="mesT"></b><span class="fl" id="sig">›</span></div>
 <div class="g" id="cal"></div>
 <div id="mis"></div>
+<div class="ley" id="leyMi" style="display:none"><h4>Tus días (el borde y el dibujito)</h4>
+<div>🏖 Vacaciones · ✅ Libre concedido · ⏳ En espera · 📨 Pedido · 📌 Apuntado para pedirlo · 💤 Libras</div>
+</div>
 <div class="ley"><h4>Qué significa cada color</h4>
 <div><i style="background:#000;box-shadow:0 0 0 1px #888"></i>Completo, con lista de espera (RESTO y L06-L26)</div>
 <div><i style="background:#2f9be0"></i>Cupo completo para RESTO (sin lista por LC1-L06-L26)</div>
@@ -69,7 +76,11 @@ const SIG = {n:"⬛ Completo, con lista de espera (RESTO y L06-L26)", a:"🟦 Cu
 let D;
 try {
   const crudo = new URLSearchParams(location.search).get("e") || "";
-  D = JSON.parse(decodeURIComponent(escape(atob(crudo.replace(/-/g,"+").replace(/_/g,"/")))));
+  if (crudo.startsWith("z~")) {
+    const bin = atob(crudo.slice(2).replace(/-/g, "+").replace(/_/g, "/"));
+    const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    D = JSON.parse(pako.inflateRaw(u8, {to: "string"}));
+  } else D = JSON.parse(decodeURIComponent(escape(atob(crudo.replace(/-/g,"+").replace(/_/g,"/")))));
 } catch (e) { document.body.innerHTML = "<p style='padding:20px'>No hay datos. Ábrelo desde el bot.</p>"; throw e; }
 if (D.v) {
   const h = new Date(), s = h.getFullYear()+"-"+String(h.getMonth()+1).padStart(2,"0")+"-"+String(h.getDate()).padStart(2,"0");
@@ -86,6 +97,10 @@ const yoPor = {};  // offset -> [puesto, tipo, lista, prest]
 (D.yo || []).forEach(x => { (yoPor[x[0]] = yoPor[x[0]] || []).push(x); });
 document.getElementById("tit").innerHTML = "🗓 Calendario y listas de espera · <b>" + D.est + "</b>";
 if (D.act) document.getElementById("act").textContent = "Actualizado por la estación el " + D.act.slice(8,10)+"/"+D.act.slice(5,7)+"/"+D.act.slice(0,4)+" a las "+D.act.slice(11,16)+". Se actualiza solo cada vez que la estación lo manda.";
+const MI = {v:["🏖","mv","🏖 Estás de vacaciones"], o:["✅","mo","✅ Tienes este libre concedido"], e:["⏳","me","⏳ Lo tienes pedido y estás en espera"],
+  p:["📨","mp","📨 Lo tienes pedido en Mi Estación"], m:["📌","mm","📌 Lo tienes apuntado: lo pido yo en cuanto se pueda"], l:["💤","ml","💤 Ese día libras"]};
+function tuDia(o) { const c = (D.mi || "")[o]; return MI[c] || null; }
+if (D.mi) document.getElementById("leyMi").style.display = "block";
 function cuenta(o) { const c = (D["c" + pr] || "")[o]; if (!c || c === "0") return 0; return parseInt(c, 36); }
 function pinta() {
   document.getElementById("tM").classList.toggle("on", pr === "M");
@@ -104,7 +119,9 @@ function pinta() {
     const k = {n:"n",a:"a",g:"g",r:"r",b:"",["-"]:"sin"}[cl] || "";
     const cu = o >= 0 ? cuenta(o) : 0;
     const mio = (yoPor[o] || []).filter(x => x[4] === pr);
-    h += "<div class='d " + k + (s < hoyS ? " pas" : "") + (s === hoyS ? " hoy" : "") + "' data-o='" + o + "'>" + d
+    const yo_ = o >= 0 ? tuDia(o) : null;
+    h += "<div class='d " + k + (yo_ ? " " + yo_[1] : "") + (s < hoyS ? " pas" : "") + (s === hoyS ? " hoy" : "") + "' data-o='" + o + "'>"
+      + (yo_ ? "<span class='mi'>" + yo_[0] + "</span>" : "") + d
       + (cu ? "<span class='cu'>" + cu + "</span>" : "")
       + (mio.length ? "<span class='yo'>" + mio[0][1] + "º</span>" : "") + "</div>";
   }
@@ -137,7 +154,8 @@ document.getElementById("cal").addEventListener("click", e => {
   const cu = cuenta(o);
   const mio = (yoPor[o] || []);
   document.getElementById("hT").textContent = DIAS[f.getDay()].charAt(0).toUpperCase() + DIAS[f.getDay()].slice(1) + " " + f.getDate() + " de " + MESES[f.getMonth()].toLowerCase();
-  document.getElementById("hC").innerHTML = "<p>" + SIG[cl] + " <small>(" + (pr === "M" ? "mañana" : "tarde") + ")</small></p>"
+  const yo2 = o >= 0 ? tuDia(o) : null;
+  document.getElementById("hC").innerHTML = (yo2 ? "<p><b>" + yo2[2] + "</b></p>" : "") + "<p>" + SIG[cl] + " <small>(" + (pr === "M" ? "mañana" : "tarde") + ")</small></p>"
     + "<p>👥 " + (cu ? cu + " compañero" + (cu > 1 ? "s" : "") + " en lista de espera de " + (pr === "M" ? "mañana" : "tarde") : "Nadie en lista de espera de " + (pr === "M" ? "mañana" : "tarde")) + "</p>"
     + mio.map(x => "<p>👉 <b>Tú vas el " + x[1] + "º</b> en " + x[3] + " (" + x[2] + ", " + (x[4] === "M" ? "mañana" : "tarde") + ")</p>").join("");
   document.getElementById("ver").style.display = (cu || mio.length) && D.bot ? "block" : "none";
