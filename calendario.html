@@ -271,10 +271,13 @@ const R = D.r || {};  // ⭐ días que te conviene pedir: [índice de inicio del
 // Qué se puede tocar en cada modo
 // 📅 Turno previsto (aún no nombrado): el día se puede pedir, cambiar o apuntar notas igual que cualquier otro
 const PREV = n => !!(H[n] && H[n].split("|")[4] === "p");
-const PUEDE = {l: c => true, t: c => !"lv-".includes(c), n: c => true, v: c => false, q: c => ".epf".includes(c), o: c => c === "l", p: c => ".f".includes(c), g: c => c === "l", h: c => ".epf".includes(c), a: c => "oep".includes(c), c: c => c !== "-"};
+const PUEDE = {l: c => true, e: c => true, t: c => !"lv-".includes(c), n: c => true, v: c => false, q: c => ".epf".includes(c), o: c => c === "l", p: c => ".f".includes(c), g: c => c === "l", h: c => ".epf".includes(c), a: c => "oep".includes(c), c: c => c !== "-"};
 const modos = D.m.map(m => ({k: m.k, n: m.n, ini: new Set(m.s), sel: new Set(m.s)}));
 if ((D.le || "").length && modos.some(m => m.k === "p"))  // 🗓 pestaña de listas de espera, al lado de «Pedir»
   modos.splice(modos.findIndex(m => m.k === "p") + 1, 0, {k: "l", n: "🗓 Listas", ini: new Set(), sel: new Set()});
+if (D.t === "Mi Copiloto" && modos.some(m => m.k === "p"))  // 🔄 cambio de libre con la empresa: libro un día y trabajo otro
+  modos.splice(modos.findIndex(m => m.k === "n") >= 0 ? modos.findIndex(m => m.k === "n") : modos.length, 0,
+               {k: "e", n: "🔄 Cambiar", ini: new Set(), sel: new Set(), lib: null, tra: null, con: lee("cal_con") || ""});
 let modo = modos.find(m => m.k === new URLSearchParams(location.search).get("k")) || modos[0];
 document.getElementById("tit").textContent = D.t || "";
 const tabs = document.getElementById("tabs");
@@ -294,11 +297,21 @@ const LTX = {n: "lista", a: "RESTO lleno", g: "L06-26 lleno", r: "festivo", ".":
 const LLARGO = {n: "Completo y con lista de espera", a: "Cupo completo para RESTO", g: "Cupo completo por L06-L26",
                 r: "Festivo: no se pide por libre generado", ".": "Sin lista de espera (no garantiza que haya hueco)"};
 const lecab = document.getElementById("lecab");
+lecab.addEventListener("click", ev => { const ch = ev.target.closest("[data-con]"); if (!ch) return;
+  modo.con = ch.dataset.con; guarda("cal_con", modo.con); modo.lib = modo.tra = null; pinta(); });
 function pinta() {
   if (window.__notaN != null) notaBar(window.__notaN);  // (las notas del último día tocado, al día)
   modos.forEach(m => m.el && m.el.classList.toggle("on", m === modo));
-  lecab.style.display = modo.k === "l" ? "block" : "none";
+  lecab.style.display = modo.k === "l" || modo.k === "e" ? "block" : "none";
   if (modo.k === "l") lecab.textContent = "Cómo están las listas de espera" + (D.lea ? " · " + D.lea : "") + ". Toca un día para pedirlo.";
+  if (modo.k === "e") {  // 🔄 primero, ¿con quién? (se recuerda en este móvil)
+    lecab.innerHTML = `<div style="display:flex;gap:6px;justify-content:center;margin-bottom:6px">`
+      + `<span class="chip${modo.con === "c" ? " on" : ""}" data-con="c">🤝 Con un compañero</span>`
+      + `<span class="chip${modo.con === "e" ? " on" : ""}" data-con="e">🏢 Con la empresa</span></div>`
+      + (modo.con === "e" ? "Toca el día que quieres librar 🟢 y luego uno de tus libres 🔴 para trabajarlo 🔨. Te enseño la solicitud antes de enviarla."
+         : modo.con === "c" ? "Toca un libre 🔴 para cambiarlo en Cambia Libranza, o un día que trabajas para cambiar el turno en Cambia Turno."
+         : "¿Con quién quieres cambiar?");
+  }
   document.getElementById("ayu")?.remove();
   tira.innerHTML = "";
   meses.forEach(m => {
@@ -319,6 +332,13 @@ function pinta() {
         const yo = LY[n] ? `<span class="ly">TÚ ${LY[n]}</span>` : "";
         const q = LC[n] ? `<span class="lq">👥 ${LC[n]}</span>` : (LTX[e] ? `<span class="lq">${LTX[e]}</span>` : "");
         h += `<div class="d ${k}${n <= hoyI ? " Lp" : ""}${LY[n] ? " Ly" : ""}${n === hoyI ? " hoy" : ""}" data-n="${n}">${d}${yo || q}</div>`;
+        continue;
+      }
+      if (modo.k === "e") {  // 🔄 1º el día que quieres librar (uno que trabajas), 2º el que trabajas a cambio (uno de tus libres)
+        const ok = modo.con === "c" ? (n > hoyI && n < N && !"v-".includes(c))
+                 : modo.con === "e" && n > hoyI && n < N && (modo.lib == null ? !"lv-oe".includes(c) : (c === "l" || n === modo.lib));
+        const et = n === modo.lib ? '<span class="ti">🟢 LIBRAR</span>' : n === modo.tra ? '<span class="ti">🔨 TRABAJO</span>' : "";
+        h += `<div class="d${"lv".includes(c) ? " " + c : ""}${ok || n === modo.tra ? "" : " x"}${n === modo.lib || n === modo.tra ? " sel" : ""}${n === hoyI ? " hoy" : ""}" data-n="${n}">${d}${et}</div>`;
         continue;
       }
       if (modo.k === "n") { if (n < 0 || n >= N) cls += " x"; }
@@ -361,6 +381,9 @@ function mueve(anima = true) {
 }
 function cuenta() {
   try { resumenMes(meses[cur]); } catch (_) {}
+  if (modo.k === "e" && modo.con !== "e") { document.getElementById("hecho").textContent = modo.con === "c" ? "Toca el día que quieres cambiar" : "Elige arriba con quién"; return; }
+  if (modo.k === "e") { document.getElementById("hecho").textContent = modo.lib == null ? "1º toca el día que quieres LIBRAR"
+      : modo.tra == null ? "2º toca el libre que TRABAJAS a cambio" : `Revisar: libro el ${fmt(modo.lib)}, trabajo el ${fmt(modo.tra)}`; return; }
   if (modo.k === "n") { const k = notasCambio.size; document.getElementById("hecho").textContent = k ? `Guardar notas · ${k} día${k > 1 ? "s" : ""}` : "Toca un día para apuntar una nota"; return; }
   if (modo.k === "v" || modo.k === "t") { document.getElementById("hecho").style.display = "none"; return; }  // 👀 solo ver (calendario para la familia)
   if (modo.k === "h") { document.getElementById("hecho").textContent = modo.sel.size ? `Quiero ${modo.sel.size} día${modo.sel.size > 1 ? "s" : ""} a cambio · Seguir` : "Cualquier día (lo habláis) · Seguir"; return; }
@@ -415,6 +438,26 @@ tira.addEventListener("click", ev => {
   const cd = D.c[n];
   notaBar(n);
   if (modo.k === "n") { if (n >= 0 && n < N) abreNotas(n); return; }
+  if (modo.k === "e" && modo.con !== "e") {  // 🤝 con un compañero: a Cambia Libranza (libre) o a Cambia Turno (día con turno)
+    if (modo.con !== "c") return popup({title: "¿Con quién?", message: "Elige arriba: con un compañero o con la empresa."});
+    if (n <= hoyI || n >= N || "v-".includes(cd)) return;
+    if (tg && tg.sendData) tg.sendData(JSON.stringify(cd === "l" ? {i: D.i, doy: n} : {i: D.i, turno: n}));
+    return;
+  }
+  if (modo.k === "e") {  // 🔄 elegir los dos días del cambio con la empresa
+    if (n === modo.lib) { modo.lib = null; modo.tra = null; }
+    else if (n === modo.tra) modo.tra = null;
+    else if (n <= hoyI || n >= N) return;
+    else if (modo.lib == null) {
+      if ("lv-oe".includes(cd)) return popup({title: `El ${fmt(n)} ya libras`, message: "Primero toca un día que TRABAJES: es el que quieres librar."});
+      modo.lib = n;
+    } else {
+      if (cd !== "l") return popup({title: `El ${fmt(n)} trabajas`, message: "Para trabajar a cambio, toca uno de tus libres (en rojo)."});
+      modo.tra = n;
+    }
+    if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+    pinta(); return;
+  }
   if (modo.k === "l") {  // 🗓 qué pasa ese día y, si se puede, pedirlo desde aquí
     const e = n >= 0 && n < LE.length ? LE[n] : ".";
     const pm = modos.find(m => m.k === "p");
@@ -643,11 +686,16 @@ function siguiente() {
 }
 document.getElementById("otro").onclick = () => { dar[modo.busco] = []; siguiente(); };
 document.getElementById("hecho").onclick = () => {
+  if (modo.k === "e") {  // 🔄 al bot, que enseña la solicitud y la envía a la empresa solo si dices que sí
+    if (modo.lib == null || modo.tra == null) return;
+    if (tg && tg.sendData) tg.sendData(JSON.stringify({i: D.i, emp: [modo.lib, modo.tra]}));
+    return;
+  }
   if (modo.k === "g") { if (!modo.sel.size) return; dar[modo.busco] = [...modo.sel]; return siguiente(); }
   if (modo.k === "h") { doy[modo.busco] = {q: [...modo.sel], gr: modo.gr}; return siguiente(); }
   const r = {};
   modos.forEach(m => r[m.k] = {a: [...m.sel].filter(n => !m.ini.has(n)), q: [...m.ini].filter(n => !m.sel.has(n))});
-  delete r.n; delete r.l;
+  delete r.n; delete r.l; delete r.e;
   const hay = Object.values(r).some(x => x.a.length || x.q.length) || notasCambio.size;
   if (!hay) { if (tg) tg.close(); return; }
   resultado = r;
