@@ -46,6 +46,10 @@ background:var(--sec);position:relative}
 #sal h3{margin:14px 4px 8px;font-size:17px}.mg{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
 .mg div{padding:12px 0;border-radius:10px;background:var(--sec);text-align:center;font-size:15px}.mg div.on{background:var(--btn);color:var(--btx);font-weight:600}
 .nn{position:absolute;top:0;right:2px;font-size:9px}
+#lesw{display:none;margin:8px 12px 0;padding:9px;border-radius:10px;text-align:center;font-size:14px;background:var(--sec);color:var(--tx)}
+#lesw.on{background:#2b2b2b;color:#fff;font-weight:600}
+.lb{position:absolute;bottom:1px;left:2px;font-size:9px;line-height:1}.lq{position:absolute;bottom:1px;right:2px;font-size:8px;font-weight:700;opacity:.8}
+.d.le-n{box-shadow:inset 0 -5px 0 #222}.d.le-a{box-shadow:inset 0 -5px 0 #2f6fd6}.d.le-g{box-shadow:inset 0 -5px 0 #999}.d.le-r{box-shadow:inset 0 -5px 0 #c62828}
 #ed{display:none;position:fixed;inset:0;background:var(--bg);z-index:10;padding:16px 14px 20px;overflow-y:auto}
 #ed h3{margin:4px 0 12px;font-size:18px}
 .nota{display:flex;align-items:center;gap:8px;background:var(--sec);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:15px}
@@ -61,6 +65,7 @@ font-size:16px;font-weight:600}
 <div id="tit"></div>
 <div class="tabs" id="tabs"></div>
 <div id="grp"></div>
+<div id="lesw"></div>
 <div class="cab"><span class="fl" id="ant">‹</span><b id="nom"></b><span class="fl" id="sig">›</span></div>
 <div class="ayuda">Desliza para cambiar de mes · toca el mes para saltar a otro</div>
 <div id="sal"></div>
@@ -276,9 +281,22 @@ for (let f = new Date(ini.getFullYear(), ini.getMonth(), 1); f <= fechaDe(N - 1)
 let cur = 0;
 if (D.a) { const a = new Date(D.a + "T12:00:00"); cur = Math.max(0, meses.findIndex(m => m.getFullYear() === a.getFullYear() && m.getMonth() === a.getMonth())); }
 const tira = document.getElementById("tira");
+// 🗓 Listas de espera de tu cochera, en el mismo calendario: un botón cambia entre «lo mío» y «listas de espera»
+const LE = D.le || "", LC = D.lc || {}, LY = D.ly || {};
+let VLE = lee("cal_le") === "1";  // (se recuerda en este móvil)
+const LEM = {n: "⬛", a: "🟦", g: "🔘", r: "🟥"};
+const lesw = document.getElementById("lesw");
+function leBoton() {
+  const se = LE && (modo.k === "p" || modo.k === "a");
+  lesw.style.display = se ? "block" : "none";
+  lesw.classList.toggle("on", VLE);
+  lesw.textContent = VLE ? "🗓 Listas de espera ✓ · toca para quitarlas" : "🗓 Ver también las listas de espera de tu cochera";
+}
+lesw.onclick = () => { VLE = !VLE; guarda("cal_le", VLE ? "1" : "0"); pinta(); ley(); };
 function pinta() {
   if (window.__notaN != null) notaBar(window.__notaN);  // (las notas del último día tocado, al día)
   modos.forEach(m => m.el && m.el.classList.toggle("on", m === modo));
+  leBoton();
   tira.innerHTML = "";
   meses.forEach(m => {
     const div = document.createElement("div"); div.className = "mes";
@@ -314,7 +332,11 @@ function pinta() {
       const ti = Y[n] ? `<span class="ti">${Y[n]}</span>` : K[n] ? `<span class="ti">${KT[K[n]]}</span>`
                : (c === "w" && !hr ? '<span class="ti">trabajas</span>' : "");
       const nn = (NOTAS[n] || []).length ? '<span class="nn">📝</span>' : "";
-      h += `<div class="${cls}" data-n="${n}">${nn}${d}${ti}${hr}</div>`;
+      let lex = "";
+      if (VLE && LE && n >= 0 && n < LE.length && LE[n] !== ".") { cls += " le-" + LE[n]; lex += `<span class="lb">${LEM[LE[n]] || ""}</span>`; }
+      if (VLE && LC[n]) lex += `<span class="lq">👥${LC[n]}</span>`;
+      const tiL = VLE && LY[n] ? `<span class="ti">⏳ ${LY[n]}</span>` : "";
+      h += `<div class="${cls}" data-n="${n}">${nn}${d}${tiL || ti}${hr}${lex}</div>`;
     }
     div.innerHTML = h + "</div>"; tira.appendChild(div);
   });
@@ -505,7 +527,15 @@ vp.addEventListener("touchend", () => {
 });
 // Leyenda
 const LEY = [["#E24B4A","libras"],["#378ADD","vacaciones"],["#639922","concedido"],["#EF9F27","en espera"],["#FAC775","pendiente"]];
-document.getElementById("ley").innerHTML = LEY.filter(([, n], i) => D.c.includes("lvoep"[i])).map(([c, n]) => `<span><i style="background:${c}"></i>${n}</span>`).join("")
+function ley() {
+  document.getElementById("ley").innerHTML = VLE
+    ? [["#222", "⬛ completo y con lista de espera"], ["#2f6fd6", "🟦 cupo completo para RESTO"], ["#999", "🔘 cupo completo por L06-L26"],
+       ["#c62828", "🟥 festivo: no se pide por libre generado"]].map(([c, n]) => `<span><i style="background:${c}"></i>${n}</span>`).join("")
+      + `<span>👥 cuántos hay en lista · ⏳ tu puesto</span><span>Sin raya: sin lista de espera (no garantiza hueco)</span>`
+      + (D.lea ? `<span>🗓 ${D.lea}</span>` : "")
+    : LEY.filter(([, n], i) => D.c.includes("lvoep"[i])).map(([c, n]) => `<span><i style="background:${c}"></i>${n}</span>`).join("");
+}
+ley();
   + (Object.keys(R).length ? '<span>⭐ te conviene pedir</span>' : "")
   + (Object.keys(K).length ? '<span>🔁 cambio propuesto o hecho</span>' : "")
   + (Object.values(K).includes("s") ? '<span>📎 petición sellada (tócala)</span>' : "")
