@@ -278,6 +278,8 @@ if ((D.le || "").length && modos.some(m => m.k === "p"))  // 🗓 pestaña de li
 if (D.t === "Mi Copiloto" && modos.some(m => m.k === "p"))  // 🔄 cambio de libre con la empresa: libro un día y trabajo otro
   modos.splice(modos.findIndex(m => m.k === "n") >= 0 ? modos.findIndex(m => m.k === "n") : modos.length, 0,
                {k: "e", n: "🔄 Cambiar", ini: new Set(), sel: new Set(), lib: null, tra: null, con: lee("cal_con") || ""});
+if (modos.some(m => m.k === "e") && modos.some(m => m.k === "c"))  // una sola pestaña «Cambiar» (con compañero o con la empresa)
+  modos.splice(modos.findIndex(m => m.k === "c"), 1);
 let modo = modos.find(m => m.k === new URLSearchParams(location.search).get("k")) || modos[0];
 document.getElementById("tit").textContent = D.t || "";
 const tabs = document.getElementById("tabs");
