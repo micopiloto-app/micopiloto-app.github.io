@@ -23,7 +23,7 @@ body{margin:0;font-family:-apple-system,Roboto,"Segoe UI",sans-serif;background:
 .sem{text-align:center;font-size:12px;color:var(--sub);padding:3px 0}
 .d{aspect-ratio:1/1;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600;
 background:var(--sec);position:relative}
-.d{flex-direction:column;touch-action:manipulation;user-select:none;-webkit-user-select:none;cursor:pointer;line-height:1.05}.d.con{font-size:13px;aspect-ratio:auto;min-height:100%;padding:3px 1px}.hr{font-size:8px;font-weight:500;opacity:.9;margin-top:1px;text-align:center;line-height:1.15;white-space:nowrap;overflow:hidden;max-width:100%;letter-spacing:-.2px}.hr b{font-weight:700}.pt{display:block;font-size:7px;color:#A32D2D;font-weight:700;letter-spacing:.2px}
+.d{flex-direction:column;touch-action:manipulation;user-select:none;-webkit-user-select:none;cursor:pointer;line-height:1.05}.d.con{font-size:13px;aspect-ratio:auto;min-height:100%;padding:3px 1px}.hr{font-size:8px;font-weight:500;opacity:.9;margin-top:1px;text-align:center;line-height:1.15;white-space:nowrap;overflow:hidden;max-width:100%;letter-spacing:-.2px}.hr b{font-weight:700}.hh{display:block;font-size:11px;font-weight:800;letter-spacing:-.2px;line-height:1.1}.tt{display:block;font-size:7.5px;font-weight:500;opacity:.75}.pt{display:block;font-size:7px;color:#A32D2D;font-weight:700;letter-spacing:.2px}
 .d.x{opacity:.5}.d.x.con{opacity:.8}.d.l{background:#E24B4A;color:#fff}.d.v{background:#378ADD;color:#fff}.d.o{background:#639922;color:#fff}
 .d.w{box-shadow:inset 4px 0 0 #E24B4A}.ti{display:block;font-size:9px;font-weight:700;letter-spacing:.2px}
 .d.r::before{content:"⭐";position:absolute;top:0;left:2px;font-size:9px}
@@ -31,7 +31,9 @@ background:var(--sec);position:relative}
 .d.sel{box-shadow:inset 0 0 0 3px var(--btn);}
 .d.sel::after{content:"✓";position:absolute;top:1px;right:4px;font-size:11px;color:var(--btn)}
 .d.l.sel::after,.d.v.sel::after,.d.o.sel::after{color:#fff}
-.d.hoy{text-decoration:underline}
+.d.hoy{text-decoration:none;box-shadow:inset 0 0 0 2.5px var(--btn)}.d.hoy::before{content:"HOY";position:absolute;top:1px;left:3px;font-size:7px;font-weight:800;color:var(--btn)}
+#resm{text-align:center;font-size:13px;margin:2px 12px 4px;color:var(--tx)}#resm b{font-weight:700}
+#vhoy{font-size:12px;padding:4px 9px;border-radius:10px;background:var(--sec);color:var(--btn);font-weight:700;margin-left:6px;display:none}
 .ley{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--sub);margin:12px 12px 150px}
 .ley i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 #aviso{position:fixed;left:0;right:0;bottom:70px;text-align:center;font-size:13px;color:var(--sub)}
@@ -46,10 +48,12 @@ background:var(--sec);position:relative}
 #sal h3{margin:14px 4px 8px;font-size:17px}.mg{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
 .mg div{padding:12px 0;border-radius:10px;background:var(--sec);text-align:center;font-size:15px}.mg div.on{background:var(--btn);color:var(--btx);font-weight:600}
 .nn{position:absolute;top:0;right:2px;font-size:9px}
-#lesw{display:none;margin:8px 12px 0;padding:9px;border-radius:10px;text-align:center;font-size:14px;background:var(--sec);color:var(--tx)}
-#lesw.on{background:#2b2b2b;color:#fff;font-weight:600}
-.lb{position:absolute;bottom:1px;left:2px;font-size:9px;line-height:1}.lq{position:absolute;bottom:1px;right:2px;font-size:8px;font-weight:700;opacity:.8}
-.d.le-n{box-shadow:inset 0 -5px 0 #222}.d.le-a{box-shadow:inset 0 -5px 0 #2f6fd6}.d.le-g{box-shadow:inset 0 -5px 0 #999}.d.le-r{box-shadow:inset 0 -5px 0 #c62828}
+.d.L{color:#fff}.d.Ln{background:#2b2b2b}.d.La{background:#2f6fd6}.d.Lg{background:#8a8a8a}.d.Lr{background:#c62828}
+.d.L0{background:var(--sec);color:var(--tx)}.d.Lp{opacity:.35}
+.lq{display:block;font-size:10px;font-weight:700;margin-top:2px;opacity:.95}
+.d.Ly{outline:3px solid #f5c518;outline-offset:-3px}.ly{display:block;font-size:9px;font-weight:800;color:#f5c518}
+.d.L0 .ly{color:#b38600}
+#lecab{display:none;margin:8px 12px 0;font-size:13px;color:var(--sub);text-align:center}
 #ed{display:none;position:fixed;inset:0;background:var(--bg);z-index:10;padding:16px 14px 20px;overflow-y:auto}
 #ed h3{margin:4px 0 12px;font-size:18px}
 .nota{display:flex;align-items:center;gap:8px;background:var(--sec);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:15px}
@@ -65,8 +69,9 @@ font-size:16px;font-weight:600}
 <div id="tit"></div>
 <div class="tabs" id="tabs"></div>
 <div id="grp"></div>
-<div id="lesw"></div>
-<div class="cab"><span class="fl" id="ant">‹</span><b id="nom"></b><span class="fl" id="sig">›</span></div>
+<div id="lecab"></div>
+<div class="cab"><span class="fl" id="ant">‹</span><span><b id="nom"></b><span id="vhoy">Hoy</span></span><span class="fl" id="sig">›</span></div>
+<div id="resm"></div>
 <div class="ayuda">Desliza para cambiar de mes · toca el mes para saltar a otro</div>
 <div id="sal"></div>
 <div id="ed"><h3 id="edh"></h3><div id="edl"></div>
@@ -266,14 +271,16 @@ const R = D.r || {};  // ⭐ días que te conviene pedir: [índice de inicio del
 // Qué se puede tocar en cada modo
 // 📅 Turno previsto (aún no nombrado): el día se puede pedir, cambiar o apuntar notas igual que cualquier otro
 const PREV = n => !!(H[n] && H[n].split("|")[4] === "p");
-const PUEDE = {t: c => !"lv-".includes(c), n: c => true, v: c => false, q: c => ".epf".includes(c), o: c => c === "l", p: c => ".f".includes(c), g: c => c === "l", h: c => ".epf".includes(c), a: c => "oep".includes(c), c: c => c !== "-"};
+const PUEDE = {l: c => true, t: c => !"lv-".includes(c), n: c => true, v: c => false, q: c => ".epf".includes(c), o: c => c === "l", p: c => ".f".includes(c), g: c => c === "l", h: c => ".epf".includes(c), a: c => "oep".includes(c), c: c => c !== "-"};
 const modos = D.m.map(m => ({k: m.k, n: m.n, ini: new Set(m.s), sel: new Set(m.s)}));
+if ((D.le || "").length && modos.some(m => m.k === "p"))  // 🗓 pestaña de listas de espera, al lado de «Pedir»
+  modos.splice(modos.findIndex(m => m.k === "p") + 1, 0, {k: "l", n: "🗓 Listas", ini: new Set(), sel: new Set()});
 let modo = modos.find(m => m.k === new URLSearchParams(location.search).get("k")) || modos[0];
 document.getElementById("tit").textContent = D.t || "";
 const tabs = document.getElementById("tabs");
 if (modos.length > 1) modos.forEach(m => {
   const b = document.createElement("div"); b.className = "tab"; b.textContent = m.n;
-  b.onclick = () => { modo = m; pinta(); }; m.el = b; tabs.appendChild(b);
+  b.onclick = () => { modo = m; pinta(); if (typeof ley === "function") ley(); }; m.el = b; tabs.appendChild(b);
 }); else tabs.style.display = "none";
 // Meses que cubren los datos
 const meses = [];
@@ -281,22 +288,18 @@ for (let f = new Date(ini.getFullYear(), ini.getMonth(), 1); f <= fechaDe(N - 1)
 let cur = 0;
 if (D.a) { const a = new Date(D.a + "T12:00:00"); cur = Math.max(0, meses.findIndex(m => m.getFullYear() === a.getFullYear() && m.getMonth() === a.getMonth())); }
 const tira = document.getElementById("tira");
-// 🗓 Listas de espera de tu cochera, en el mismo calendario: un botón cambia entre «lo mío» y «listas de espera»
+// 🗓 Listas de espera de tu cochera: su propia pestaña, limpia (solo cómo está cada día), y desde ahí se pide
 const LE = D.le || "", LC = D.lc || {}, LY = D.ly || {};
-let VLE = lee("cal_le") === "1";  // (se recuerda en este móvil)
-const LEM = {n: "⬛", a: "🟦", g: "🔘", r: "🟥"};
-const lesw = document.getElementById("lesw");
-function leBoton() {
-  const se = LE && (modo.k === "p" || modo.k === "a");
-  lesw.style.display = se ? "block" : "none";
-  lesw.classList.toggle("on", VLE);
-  lesw.textContent = VLE ? "🗓 Listas de espera ✓ · toca para quitarlas" : "🗓 Ver también las listas de espera de tu cochera";
-}
-lesw.onclick = () => { VLE = !VLE; guarda("cal_le", VLE ? "1" : "0"); pinta(); ley(); };
+const LTX = {n: "lista", a: "RESTO lleno", g: "L06-26 lleno", r: "festivo", ".": ""};
+const LLARGO = {n: "Completo y con lista de espera", a: "Cupo completo para RESTO", g: "Cupo completo por L06-L26",
+                r: "Festivo: no se pide por libre generado", ".": "Sin lista de espera (no garantiza que haya hueco)"};
+const lecab = document.getElementById("lecab");
 function pinta() {
   if (window.__notaN != null) notaBar(window.__notaN);  // (las notas del último día tocado, al día)
   modos.forEach(m => m.el && m.el.classList.toggle("on", m === modo));
-  leBoton();
+  lecab.style.display = modo.k === "l" ? "block" : "none";
+  if (modo.k === "l") lecab.textContent = "Cómo están las listas de espera" + (D.lea ? " · " + D.lea : "") + ". Toca un día para pedirlo.";
+  document.getElementById("ayu")?.remove();
   tira.innerHTML = "";
   meses.forEach(m => {
     const div = document.createElement("div"); div.className = "mes";
@@ -310,6 +313,14 @@ function pinta() {
       let cls = "d";
       if ("lvoepw".includes(c)) cls += " " + c;
       if (c === "f") cls += " f";
+      if (modo.k === "l") {  // 🗓 vista de listas: solo el estado de la lista, grande y claro
+        const e = n >= 0 && n < LE.length ? LE[n] : ".";
+        const k = e === "." ? "L0" : "L L" + e;
+        const yo = LY[n] ? `<span class="ly">TÚ ${LY[n]}</span>` : "";
+        const q = LC[n] ? `<span class="lq">👥 ${LC[n]}</span>` : (LTX[e] ? `<span class="lq">${LTX[e]}</span>` : "");
+        h += `<div class="d ${k}${n <= hoyI ? " Lp" : ""}${LY[n] ? " Ly" : ""}${n === hoyI ? " hoy" : ""}" data-n="${n}">${d}${yo || q}</div>`;
+        continue;
+      }
       if (modo.k === "n") { if (n < 0 || n >= N) cls += " x"; }
       else if (c === "-" ) cls += " x";
       else if (modo.k !== "v" && (!PUEDE[modo.k](c) || n <= hoyI || (modo.k === "p" && H[n] && !PREV(n))) && !modo.sel.has(n)
@@ -325,18 +336,18 @@ function pinta() {
         const [hs0, lt0, , , pv0] = H[n].split("|"), [ln, tn] = (lt0 || "/").split("/");
         const corta = x => x.replace(/^0/, "");
         const partes = hs0 === "?" ? [] : hs0.split("+").map(x => x.split("-").map(corta).join("–"));
-        hr = `<div class="hr">${tn ? "<b>" + (ln ? "L" + ln.replace(/^0+/, "") + " " : "") + "T" + tn + "</b>" : ""}${partes.map(x => (tn || partes.length > 1 ? "<br>" : "") + x).join("")}`
-          + `${partes.length > 1 ? '<span class="pt">partido</span>' : ""}${pv0 === "p" ? '<span class="pt">previsto</span>' : ""}</div>`;
+        // 🕐 El horario, grande (es lo que se mira); el turno, pequeño debajo (casi nadie se los sabe)
+        // entrada arriba y salida debajo (en partido: la primera entrada y la última salida), que se lean de un vistazo
+        const ini0 = partes.length ? partes[0].split("–")[0] : "", fin0 = partes.length ? partes[partes.length - 1].split("–").pop() : "";
+        hr = `<div class="hr">${partes.length ? `<span class="hh">${ini0}</span><span class="hh">${fin0}</span>` : ""}`
+          + `${tn ? `<span class="tt">${ln ? "L" + ln.replace(/^0+/, "") + " · " : ""}T${tn}</span>` : ""}${partes.length > 1 ? '<span class="pt">partido</span>' : ""}`
+          + `${pv0 === "p" ? '<span class="pt">previsto</span>' : ""}</div>`;
         cls += " con";
       }
       const ti = Y[n] ? `<span class="ti">${Y[n]}</span>` : K[n] ? `<span class="ti">${KT[K[n]]}</span>`
                : (c === "w" && !hr ? '<span class="ti">trabajas</span>' : "");
       const nn = (NOTAS[n] || []).length ? '<span class="nn">📝</span>' : "";
-      let lex = "";
-      if (VLE && LE && n >= 0 && n < LE.length && LE[n] !== ".") { cls += " le-" + LE[n]; lex += `<span class="lb">${LEM[LE[n]] || ""}</span>`; }
-      if (VLE && LC[n]) lex += `<span class="lq">👥${LC[n]}</span>`;
-      const tiL = VLE && LY[n] ? `<span class="ti">⏳ ${LY[n]}</span>` : "";
-      h += `<div class="${cls}" data-n="${n}">${nn}${d}${tiL || ti}${hr}${lex}</div>`;
+      h += `<div class="${cls}" data-n="${n}">${nn}${d}${ti}${hr}</div>`;
     }
     div.innerHTML = h + "</div>"; tira.appendChild(div);
   });
@@ -346,8 +357,10 @@ function mueve(anima = true) {
   tira.style.transition = anima ? "transform .25s ease" : "none";
   tira.style.transform = `translateX(${-cur * 100}%)`;
   const m = meses[cur]; document.getElementById("nom").textContent = MESES[m.getMonth()] + " " + m.getFullYear();
+  resumenMes(m);
 }
 function cuenta() {
+  try { resumenMes(meses[cur]); } catch (_) {}
   if (modo.k === "n") { const k = notasCambio.size; document.getElementById("hecho").textContent = k ? `Guardar notas · ${k} día${k > 1 ? "s" : ""}` : "Toca un día para apuntar una nota"; return; }
   if (modo.k === "v" || modo.k === "t") { document.getElementById("hecho").style.display = "none"; return; }  // 👀 solo ver (calendario para la familia)
   if (modo.k === "h") { document.getElementById("hecho").textContent = modo.sel.size ? `Quiero ${modo.sel.size} día${modo.sel.size > 1 ? "s" : ""} a cambio · Seguir` : "Cualquier día (lo habláis) · Seguir"; return; }
@@ -357,6 +370,27 @@ function cuenta() {
   modos.forEach(m => { m.sel.forEach(n => { if (!m.ini.has(n)) mas++; }); m.ini.forEach(n => { if (!m.sel.has(n)) menos++; }); });
   document.getElementById("hecho").textContent = mas + menos ? `Hecho · ${mas ? mas + " nuevo" + (mas > 1 ? "s" : "") : ""}${mas && menos ? ", " : ""}${menos ? menos + " quitado" + (menos > 1 ? "s" : "") : ""}` : "Cerrar";
 }
+// 📊 Resumen del mes que ves: libres, pedidos, en espera, concedidos (y botón «Hoy» si estás en otro mes)
+function resumenMes(m) {
+  const r = document.getElementById("resm"); if (!r) return;
+  const hm = fechaDe(hoyI), vh = document.getElementById("vhoy");
+  if (vh) vh.style.display = (m.getFullYear() === hm.getFullYear() && m.getMonth() === hm.getMonth()) ? "none" : "inline-block";
+  if (modo.k === "l" || modo.k === "n" || modo.k === "v") { r.textContent = ""; return; }
+  let li = 0, co = 0, es = 0, pe = 0, ma = 0;
+  const dias = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
+  for (let d = 1; d <= dias; d++) {
+    const n = idx(new Date(m.getFullYear(), m.getMonth(), d, 12)); if (n < 0 || n >= N) continue;
+    const c = D.c[n];
+    if (c === "l") li++; else if (c === "o") co++; else if (c === "e") es++; else if (c === "p") pe++;
+    const pm = modos.find(x => x.k === "p"); if (pm && pm.sel.has(n) && !pm.ini.has(n)) ma++;
+  }
+  const t = [[li, "libre", "libres", "🔴"], [co, "concedido", "concedidos", "✅"], [es, "en espera", "en espera", "⏳"],
+             [pe, "pendiente", "pendientes", "🕓"], [ma, "por pedir", "por pedir", "📌"]].filter(x => x[0])
+             .map(([k, s1, s2, e]) => `${e} <b>${k}</b> ${k === 1 ? s1 : s2}`);
+  r.innerHTML = t.length ? t.join(" · ") : "";
+}
+document.addEventListener("click", ev => { if (ev.target && ev.target.id === "vhoy") {
+  const f = fechaDe(hoyI); cur = Math.max(0, meses.findIndex(m => m.getFullYear() === f.getFullYear() && m.getMonth() === f.getMonth())); mueve(); } });
 // 📝 Las notas del día que tocas, enteras, debajo del calendario (en cualquier pestaña)
 const nbar = document.getElementById("nbar");
 function notaBar(n) {
@@ -381,6 +415,17 @@ tira.addEventListener("click", ev => {
   const cd = D.c[n];
   notaBar(n);
   if (modo.k === "n") { if (n >= 0 && n < N) abreNotas(n); return; }
+  if (modo.k === "l") {  // 🗓 qué pasa ese día y, si se puede, pedirlo desde aquí
+    const e = n >= 0 && n < LE.length ? LE[n] : ".";
+    const pm = modos.find(m => m.k === "p");
+    const puede = pm && n > hoyI && PUEDE.p(cd) && !(H[n] && !PREV(n));
+    const msg = LLARGO[e] + "." + (LC[n] ? `\n👥 ${LC[n]} en la lista.` : "") + (LY[n] ? `\n⏳ Tú estás el ${LY[n]}.` : "")
+      + (pm && pm.sel.has(n) ? "\n📌 Ya lo tienes marcado para pedir." : "");
+    popup({title: `🗓 ${fmt(n)}`, message: msg,
+      buttons: (puede && !pm.sel.has(n) ? [{id: "p", type: "default", text: "📌 Pedir este día"}] : []).concat([{type: "close"}])},
+      id => { if (id === "p") { pm.sel.add(n); modo = pm; pinta(); ley(); if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged(); } });
+    return;
+  }
   // 📎 Día con la petición sellada de un cambio: verla
   const KI = D.ki || {};  // «Cambio de turno con Luis (nº 67890)»
   if (K[n] === "s" && tg && tg.showPopup && tg.sendData) {
@@ -528,11 +573,10 @@ vp.addEventListener("touchend", () => {
 // Leyenda
 const LEY = [["#E24B4A","libras"],["#378ADD","vacaciones"],["#639922","concedido"],["#EF9F27","en espera"],["#FAC775","pendiente"]];
 function ley() {
-  document.getElementById("ley").innerHTML = VLE
-    ? [["#222", "⬛ completo y con lista de espera"], ["#2f6fd6", "🟦 cupo completo para RESTO"], ["#999", "🔘 cupo completo por L06-L26"],
-       ["#c62828", "🟥 festivo: no se pide por libre generado"]].map(([c, n]) => `<span><i style="background:${c}"></i>${n}</span>`).join("")
-      + `<span>👥 cuántos hay en lista · ⏳ tu puesto</span><span>Sin raya: sin lista de espera (no garantiza hueco)</span>`
-      + (D.lea ? `<span>🗓 ${D.lea}</span>` : "")
+  document.getElementById("ley").innerHTML = modo.k === "l"
+    ? [["#2b2b2b", "completo, con lista de espera"], ["#2f6fd6", "lleno para RESTO"], ["#8a8a8a", "lleno por L06-L26"],
+       ["#c62828", "festivo"], ["var(--sec)", "sin lista"]].map(([c, n]) => `<span><i style="background:${c}"></i>${n}</span>`).join("")
+      + `<span>👥 personas en la lista · <b style="color:#d4a600">TÚ 3º</b> tu puesto</span>`
     : LEY.filter(([, n], i) => D.c.includes("lvoep"[i])).map(([c, n]) => `<span><i style="background:${c}"></i>${n}</span>`).join("");
 }
 ley();
@@ -603,7 +647,7 @@ document.getElementById("hecho").onclick = () => {
   if (modo.k === "h") { doy[modo.busco] = {q: [...modo.sel], gr: modo.gr}; return siguiente(); }
   const r = {};
   modos.forEach(m => r[m.k] = {a: [...m.sel].filter(n => !m.ini.has(n)), q: [...m.ini].filter(n => !m.sel.has(n))});
-  delete r.n;
+  delete r.n; delete r.l;
   const hay = Object.values(r).some(x => x.a.length || x.q.length) || notasCambio.size;
   if (!hay) { if (tg) tg.close(); return; }
   resultado = r;
