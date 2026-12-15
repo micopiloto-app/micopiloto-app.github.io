@@ -272,6 +272,13 @@ const R = D.r || {};  // ⭐ días que te conviene pedir: [índice de inicio del
 // 📅 Turno previsto (aún no nombrado): el día se puede pedir, cambiar o apuntar notas igual que cualquier otro
 const PREV = n => !!(H[n] && H[n].split("|")[4] === "p");
 const PUEDE = {l: c => true, e: c => true, t: c => !"lv-".includes(c), n: c => true, v: c => false, q: c => ".epf".includes(c), o: c => c === "l", p: c => ".f".includes(c), g: c => c === "l", h: c => ".epf".includes(c), a: c => "oep".includes(c), c: c => c !== "-"};
+// 🤝 «Cambiar con compañero» desde un día: si no hay pestaña propia de compañero (va dentro de «🔄 Cambiar»),
+// se lleva directo al bot de cambios: un libre (pedido, concedido o en espera) a Cambia Libranza; un día con turno a Cambia Turno
+function aCompanero(n, cd) {
+  if (modos.some(x => x.k === "c") || !(tg && tg.sendData)) return false;
+  tg.sendData(JSON.stringify("loep".includes(cd) ? {i: D.i, doy: n} : {i: D.i, turno: n}));
+  return true;
+}
 const modos = D.m.map(m => ({k: m.k, n: m.n, ini: new Set(m.s), sel: new Set(m.s)}));
 if ((D.le || "").length && modos.some(m => m.k === "p"))  // 🗓 pestaña de listas de espera, al lado de «Pedir»
   modos.splice(modos.findIndex(m => m.k === "p") + 1, 0, {k: "l", n: "🗓 Listas", ini: new Set(), sel: new Set()});
@@ -499,6 +506,7 @@ tira.addEventListener("click", ev => {
                            : "Mientras esperas, puedes buscar a un compañero que te lo cambie.") + notaCorta(n, 160), buttons: bts},
       id => {
         if (id !== "c" && id !== "a") return;
+        if (id === "c" && aCompanero(n, cd)) return;
         const m = modos.find(x => x.k === id); if (!m) return;
         m.sel.add(n); modo = m; pinta();
         if (tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
@@ -579,6 +587,7 @@ tira.addEventListener("click", ev => {
       buttons: [{id: "p", type: "default", text: "📌 Pedir por generado"}, {id: "c", type: "default", text: "🤝 Cambiar con compañero"}, {type: "cancel"}]},
       id => {
         if (id !== "p" && id !== "c") return;
+        if (id === "c" && aCompanero(n, cd)) return;
         const m = modos.find(x => x.k === id); if (!m) return;
         m.sel.add(n); modo = m; pinta();
         if (tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
