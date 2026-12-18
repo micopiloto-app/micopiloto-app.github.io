@@ -65,6 +65,28 @@ background:var(--sec);position:relative}
 #eda{background:var(--sec);color:var(--tx)}#edok{background:var(--btn);color:var(--btx)}
 #hecho{position:fixed;left:12px;right:12px;bottom:14px;padding:14px;border:0;border-radius:12px;background:var(--btn);color:var(--btx);
 font-size:16px;font-weight:600}
+
+/* 🗂 ficha de un día con turno: en grande y ordenada (en vez del aviso de texto de Telegram) */
+#ficha{position:fixed;inset:0;z-index:30;display:none;align-items:flex-end;justify-content:center;background:#0008}
+#ficha.ver{display:flex;animation:fv .2s ease-out}@keyframes fv{from{background:#0000}}
+#ficha .hj{width:100%;max-width:520px;background:var(--bg);color:var(--tx);border-radius:22px 22px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -6px 30px #0006;animation:fs .25s cubic-bezier(.2,1.2,.4,1)}
+@keyframes fs{from{transform:translateY(60%)}}
+#ficha .tir{width:42px;height:5px;border-radius:3px;background:var(--sec);margin:0 auto 12px}
+#ficha .fd{font-size:13px;color:var(--sub);text-transform:uppercase;letter-spacing:.6px;font-weight:700}
+#ficha .ft{font-size:26px;font-weight:800;margin:2px 0 10px}
+#ficha .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+#ficha .cp{padding:6px 12px;border-radius:14px;font-weight:800;font-size:15px;background:var(--btn);color:var(--btx)}
+#ficha .cp.s{background:var(--sec);color:var(--tx)}#ficha .cp.pv{background:#C8871E;color:#fff}
+#ficha .hor{display:flex;gap:10px;margin-bottom:12px}
+#ficha .hb{flex:1;background:var(--sec);border-radius:14px;padding:10px 12px}
+#ficha .hb small{display:block;font-size:12px;color:var(--sub);font-weight:700}
+#ficha .hb b{font-size:24px;font-weight:800;letter-spacing:-.3px}
+#ficha .fi{display:flex;align-items:center;gap:10px;padding:9px 2px;border-top:1px solid var(--sec);font-size:16px}
+#ficha .fi span:first-child{font-size:20px;width:26px;text-align:center}
+#ficha .fi em{font-style:normal;color:var(--sub);margin-left:auto;font-size:14px}
+#ficha .bts{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+#ficha .bt{padding:14px;border-radius:14px;text-align:center;font-size:17px;font-weight:700;background:var(--btn);color:var(--btx)}
+#ficha .bt.s{background:var(--sec);color:var(--tx)}
 </style></head><body>
 <div id="tit"></div>
 <div class="tabs" id="tabs"></div>
@@ -82,6 +104,7 @@ font-size:16px;font-weight:600}
 <div class="ley" id="ley"></div>
 <div id="promo" style="display:none;margin:14px 12px 0;padding:10px 12px;border-radius:12px;font-size:13px;line-height:1.35;background:var(--tg-theme-secondary-bg-color,#f2f4f7);color:var(--tg-theme-text-color,#222);cursor:pointer">🚀 Con <b>Mi Copiloto</b> verías aquí también tus <b>turnos</b>, tus <b>viajes</b> y tus <b>notas</b>. <u>Pruébalo</u></div>
 <div id="aviso"></div>
+<div id="ficha"></div>
 <button id="otro">🔴 Cualquiera de mis libres (lo hablamos)</button>
 <button id="hecho">Hecho</button>
 <script>
@@ -438,6 +461,35 @@ function notaBar(n) {
   document.getElementById("nbe").onclick = () => abreNotas(n);
 }
 // (para los avisos de Telegram, que tienen poco sitio: las notas en corto; enteras, debajo del calendario)
+
+// 🗂 la ficha bonita de un día con turno. bts: [{id, text, s (secundario)}]; cb(id) al tocar uno
+const DSEM = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+const MESF = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+function ficha(n, cabecera, bts, cb) {
+  const H_ = (H[n] || "?|").split("|"), [hs, lt, co, bu, pv] = H_, [ln, tn] = (lt || "/").split("/"), f = fechaDe(n);
+  const e_ = t => String(t == null ? "" : t).replace(/[&<>]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"})[c]);
+  let h = `<div class="hj"><div class="tir"></div><div class="fd">${e_(cabecera)}</div>
+    <div class="ft">${DSEM[f.getDay()][0].toUpperCase() + DSEM[f.getDay()].slice(1)} ${f.getDate()} de ${MESF[f.getMonth()]}</div><div class="chips">`
+    + (ln ? `<span class="cp">🚌 Línea ${e_(ln.replace(/^0+/, ""))}</span>` : "") + (tn ? `<span class="cp s">Turno ${e_(tn.replace(/^0+/, ""))}</span>` : "")
+    + (pv === "p" ? `<span class="cp pv">📅 Previsto</span>` : "") + `</div>`;
+  if (hs && hs !== "?") {
+    const ps = hs.split("+");
+    h += `<div class="hor">` + ps.map((x, i) => { const [a, b] = x.split("-");
+      return `<div class="hb"><small>${ps.length > 1 ? (i + 1) + "ª parte" : "Horario"}</small><b>${e_(a)} – ${e_(b)}</b></div>`; }).join("") + `</div>`;
+  }
+  const fila = (ic, t, ex) => `<div class="fi"><span>${ic}</span><span>${t}</span>${ex ? `<em>${ex}</em>` : ""}</div>`;
+  if (bu) h += fila("🚍", `Autobús <b>${e_(bu.split(",").join(" y "))}</b>`);
+  if (co) h += fila("🗂", `Coche del cuadro <b>${e_(co.split(",").join(" y "))}</b>`);
+  const vj = ((D.vj || {})[n] || "").split("\n")[0];
+  if (vj) h += fila("🧭", e_(vj.replace(/^🧭\s*/, "")));
+  if (pv === "p") h += fila("⏳", "Aún no te lo han nombrado", "se coteja a las 15:00");
+  (NOTAS[n] || []).forEach(t => { h += fila("📝", e_(t)); });
+  h += `<div class="bts">` + bts.map(b => `<div class="bt${b.s ? " s" : ""}" data-id="${b.id}">${e_(b.text)}</div>`).join("") + `</div></div>`;
+  const el = document.getElementById("ficha"); el.innerHTML = h; el.classList.add("ver");
+  if (tg && tg.HapticFeedback) try { tg.HapticFeedback.impactOccurred("light"); } catch (_) {}
+  el.onclick = ev => { const b = ev.target.closest(".bt"); if (!b && ev.target.closest(".hj")) return;
+    el.classList.remove("ver"); if (b && cb) cb(b.dataset.id); };
+}
 function notaCorta(n, sitio) {
   const l = NOTAS[n] || []; if (!l.length || sitio < 20) return "";
   let t = "\n📝 " + l.join("\n📝 ");
@@ -524,24 +576,14 @@ tira.addEventListener("click", ev => {
       return;
     }
     if (H[n]) {
-      const [hs, lt, co, bu, pv] = H[n].split("|"), [ln, tn] = (lt || "/").split("/");
-      let txt = (ln ? "Línea " + ln.replace(/^0+/, "") : "") + (tn ? " · Turno " + tn.replace(/^0+/, "") : "") + "\n"
-        + (hs === "?" ? "" : hs.split("+").map((x, i) => (hs.includes("+") ? (i ? "2ª parte: " : "1ª parte: ") : "🕐 ") + x.replace("-", " a ")).join("\n"))
-        + (bu ? "\n🚌 Autobús: " + bu.split(",").join(" y ") : "")
-        + (co ? "\n🚍 Coche del cuadro: " + co.split(",").join(" y ") : "")
-        + (pv === "p" ? "\n📅 Previsto: aún no nombrado." : "")
-        + ((D.vj || {})[n] ? "\n" + D.vj[n].split("\n")[0] : "");  // 🧭 sus viajes
-      txt += notaCorta(n, 250 - txt.length);
-      if (txt.length > 250) txt = txt.slice(0, 247) + "…";
       const bts = [];
-      if (PUEDE[modo.k] && PUEDE[modo.k](cd) && n > hoyI && !(modo.k === "p" && !PREV(n))) bts.push({id: "s", type: "default", text: modo.k === "p" ? "📌 Marcarlo para pedir" : modo.k === "c" ? "🤝 Ver quién libra ese día" : "✔️ Elegirlo"});
-      if (n >= hoyI) bts.push({id: "t", type: "default", text: "🔁 Cambiar el turno"});
-      bts.push({type: "close"});
-      popup({title: (n < hoyI ? "Hiciste el " : n === hoyI ? "Hoy, " : "Tu turno del ") + fmt(n), message: txt, buttons: bts.slice(0, 3)},
-        id => {
-          if (id === "t") tg.sendData(JSON.stringify({i: D.i, turno: n}));
-          if (id === "s") { modo.sel.add(n); el.classList.add("sel"); cuenta(); if (tg.HapticFeedback) tg.HapticFeedback.selectionChanged(); }
-        });
+      if (PUEDE[modo.k] && PUEDE[modo.k](cd) && n > hoyI && !(modo.k === "p" && !PREV(n))) bts.push({id: "s", text: modo.k === "p" ? "📌 Marcarlo para pedir" : modo.k === "c" ? "🤝 Ver quién libra ese día" : "✔️ Elegirlo"});
+      if (n >= hoyI) bts.push({id: "t", text: "🔁 Cambiar el turno", s: bts.length > 0});
+      bts.push({id: "x", text: "Cerrar", s: true});
+      ficha(n, n < hoyI ? "Hiciste" : n === hoyI ? "Hoy" : "Tu turno", bts, id => {
+        if (id === "t") tg.sendData(JSON.stringify({i: D.i, turno: n}));
+        if (id === "s") { modo.sel.add(n); el.classList.add("sel"); cuenta(); if (tg.HapticFeedback) tg.HapticFeedback.selectionChanged(); }
+      });
       return;
     }
   }
@@ -567,16 +609,8 @@ tira.addEventListener("click", ev => {
     if (modo.k === "v" && D.c[n] === "l" && !H[n]) {
       if (tg && tg.showAlert) tg.showAlert(fmt(n) + "\n🌴 Libras este día."); return;
     }
-    if (H[n]) {  // día con turno: se enseña qué hiciste (o harás)
-      const [hs, lt, co, bu, pv] = H[n].split("|"), [ln, tn] = (lt || "/").split("/");
-      const txt = `${fmt(n)}${ln ? " · Línea " + ln.replace(/^0+/, "") : ""}${tn ? " · Turno " + tn : ""}\n`
-        + (hs === "?" ? "" : hs.split("+").map((x, i) => (hs.includes("+") ? (i ? "2ª parte: " : "1ª parte: ") : "") + x.replace("-", " a ")).join("\n"))
-        + (bu ? "\n🚌 Autobús: " + bu.split(",").join(" y ") : "")
-        + (co ? "\nCoche del cuadro: " + co.split(",").join(" y ") : "")
-        + ((NOTAS[n] || []).length ? "\n📝 " + NOTAS[n].join("\n📝 ") : "")
-        + ((D.vj || {})[n] ? "\n\n" + D.vj[n] : "")  // 🧭 sus viajes (del horario de servicio)
-        + (pv === "p" ? "\n\n📅 Previsto: aún no te lo han nombrado. Cada día a las 15:00 lo cotejo con el nombramiento." : "");
-      if (tg && tg.showAlert) tg.showAlert(txt); else document.getElementById("aviso").textContent = txt;
+    if (H[n]) {  // día con turno: la ficha (qué hiciste o harás)
+      ficha(n, n < hoyI ? "Hiciste" : n === hoyI ? "Hoy" : "Tu turno", [{id: "x", text: "Cerrar", s: true}]);
     }
     return;
   }
