@@ -763,4 +763,9 @@ function iconoInicio(aMano) {
   try { tg.onEvent("homeScreenAdded", () => guarda(clave, "si")); } catch (_) {}
 }
 iconoInicio();
+// 🎯 ?g=N: abre directamente «¿Qué das por el día N?» (desde el calendario de botones del bot, para elegir con el grande)
+if (QS.get("g") !== null && !isNaN(+QS.get("g"))) {
+  resultado = {q: {a: [], q: []}, o: {a: [], q: []}}; pendientes = [{k: "q", n: +QS.get("g")}];
+  setTimeout(siguiente, 50);
+}
 </script></body></html>
