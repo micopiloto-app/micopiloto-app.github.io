@@ -802,4 +802,19 @@ if (QS.get("g") !== null && !isNaN(+QS.get("g"))) {
   resultado = {q: {a: [], q: []}, o: {a: [], q: []}}; pendientes = [{k: "q", n: +QS.get("g")}];
   setTimeout(siguiente, 50);
 }
+// 📲 El calendario en la pantalla del móvil, con SU icono (no el de Mi Copiloto). Se instala desde el navegador:
+//    Mi Copiloto lo sirve al día y mira cada vez que sigas teniéndolo activo.
+(function () {
+  const q = new URLSearchParams(location.search), pt = q.get("pt"), srv = q.get("srv");
+  if (!pt || !srv || !tg || !tg.openLink) return;
+  const b = document.createElement("button");
+  b.textContent = "📲 Poner el calendario en la pantalla del móvil";
+  b.style.cssText = "display:block;margin:18px auto 28px;background:#33415f;color:#fff;border:0;border-radius:12px;padding:12px 16px;font:600 15px system-ui";
+  b.onclick = () => {
+    tg.openLink(srv + "/cal_app?t=" + encodeURIComponent(pt), {try_instant_view: false});
+    b.textContent = /iPhone|iPad/.test(navigator.userAgent) ? "Se abre en Safari: Compartir ⬆ → «Añadir a pantalla de inicio»"
+                                                           : "Se abre en el navegador: pulsa «📲 Poner el calendario en la pantalla» allí";
+  };
+  document.body.appendChild(b);
+})();
 </script></body></html>
