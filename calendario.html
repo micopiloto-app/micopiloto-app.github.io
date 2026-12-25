@@ -483,6 +483,7 @@ function ficha(n, cabecera, bts, cb) {
   const vj = ((D.vj || {})[n] || "").split("\n")[0];
   if (vj) h += fila("🧭", e_(vj.replace(/^🧭\s*/, "")));
   if (pv === "p") h += fila("⏳", "Aún no te lo han nombrado", "se coteja a las 15:00");
+  if ((D.lg || {})[n]) h += fila("👥", `Ese día libran: <b>${e_(D.lg[n])}</b>`, "para cambiar con alguien");
   (NOTAS[n] || []).forEach(t => { h += fila("📝", e_(t)); });
   h += `<div class="bts">` + bts.map(b => `<div class="bt${b.s ? " s" : ""}" data-id="${b.id}">${e_(b.text)}</div>`).join("") + `</div></div>`;
   const el = document.getElementById("ficha"); el.innerHTML = h; el.classList.add("ver");
@@ -569,7 +570,7 @@ tira.addEventListener("click", ev => {
   // al tocar un libre que viene, se puede llevar a Cambia Libranza para cambiarlo
   if (D.t === "Mi Copiloto" && tg && tg.showPopup && tg.sendData && modo.k !== "v" && !modo.sel.has(n)) {
     if (cd === "l" && n > hoyI) {
-      const m_ = "¿Quieres cambiar este libre con un compañero de tu estación? Te lo llevo a Cambia Libranza ya apuntado.";
+      const m_ = ((D.lg || {})[n] ? "👥 Ese día libran: " + D.lg[n] + "\n\n" : "") + "¿Quieres cambiar este libre con un compañero de tu estación? Te lo llevo a Cambia Libranza ya apuntado.";
       popup({title: `🔴 Libras el ${fmt(n)}`, message: m_ + notaCorta(n, 250 - m_.length),
         buttons: [{id: "d", type: "default", text: "🤝 Cambiarlo"}, {type: "cancel"}]},
         id => { if (id === "d") tg.sendData(JSON.stringify({i: D.i, doy: n})); });
