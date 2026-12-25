@@ -371,7 +371,8 @@ function pinta() {
         const ok = modo.con === "c" ? (n > hoyI && n < N && !"v-".includes(c))
                  : modo.con === "e" && n > hoyI && n < N && (modo.lib == null ? !"lv-oe".includes(c) : (c === "l" || n === modo.lib));
         const et = n === modo.lib ? '<span class="ti">🟢 LIBRAR</span>' : n === modo.tra ? '<span class="ti">🔨 TRABAJO</span>' : "";
-        h += `<div class="d${"lv".includes(c) ? " " + c : ""}${ok || n === modo.tra ? "" : " x"}${n === modo.lib || n === modo.tra ? " sel" : ""}${n === hoyI ? " hoy" : ""}" data-n="${n}">${d}${et}</div>`;
+        const hr_ = horasDia(n);  // (25/12: en «Cambiar» no salían tus turnos previstos: que se vean como en las demás)
+        h += `<div class="d${"lv".includes(c) ? " " + c : ""}${hr_ ? " con" : ""}${ok || n === modo.tra ? "" : " x"}${n === modo.lib || n === modo.tra ? " sel" : ""}${n === hoyI ? " hoy" : ""}" data-n="${n}">${d}${et || hr_}</div>`;
         continue;
       }
       if (modo.k === "n") { if (n < 0 || n >= N) cls += " x"; }
@@ -383,22 +384,8 @@ function pinta() {
       if (n === hoyI) cls += " hoy";
       if (R[n] && (modo.k === "p" || modo.k === "c")) cls += " r";
       if ((modo.k === "g" || modo.k === "h") && n === modo.busco) cls += " busco";
-      let hr = "";
-      if (H[n]) {
-        // Turno (T001) y horario: si es partido, cada parte en su línea para que se vea que es partido
-        const [hs0, lt0, , , pv0] = H[n].split("|"), [ln, tn] = (lt0 || "/").split("/");
-        const corta = x => x.replace(/^0/, "");
-        const partes = hs0 === "?" ? [] : hs0.split("+").map(x => x.split("-").map(corta).join("–"));
-        // 🕐 El horario, grande (es lo que se mira); el turno, pequeño debajo (casi nadie se los sabe)
-        // entrada arriba y salida debajo (en partido: la primera entrada y la última salida), que se lean de un vistazo
-        const ini0 = partes.length ? partes[0].split("–")[0] : "", fin0 = partes.length ? partes[partes.length - 1].split("–").pop() : "";
-        hr = `<div class="hr">${partes.length > 1
-          ? partes.map(x => `<span class="hp">${x.replace("–", "-")}</span>`).join("")  // partido: los dos tramos enteros
-          : partes.length ? `<span class="hh">${ini0}</span><span class="hh">${fin0}</span>` : ""}`
-          + `${tn ? `<span class="tt">T${String(tn).replace(/^0+(?=\d)/, "")}</span>` : ""}`
-          + `${pv0 === "p" ? '<span class="pt">previsto</span>' : ""}</div>`;
-        cls += " con";
-      }
+      let hr = horasDia(n);
+      if (hr) cls += " con";
       const ti = Y[n] ? `<span class="ti">${Y[n]}</span>` : K[n] ? `<span class="ti">${KT[K[n]]}</span>`
                : (c === "w" && !hr ? '<span class="ti">trabajas</span>' : "");
       const nn = (NOTAS[n] || []).length ? '<span class="nn">📝</span>' : "";
@@ -509,6 +496,23 @@ function notaCorta(n, sitio) {
   const l = NOTAS[n] || []; if (!l.length || sitio < 20) return "";
   let t = "\n📝 " + l.join("\n📝 ");
   return t.length > sitio ? t.slice(0, sitio - 22) + "… (abajo, entera)" : t;
+}
+function horasDia(n) {  // 🕐 el horario de un día con turno (grande) y el turno, pequeño debajo; "" si no hay turno
+  if (!H[n]) return "";
+  let hr = "";
+        // Turno (T001) y horario: si es partido, cada parte en su línea para que se vea que es partido
+        const [hs0, lt0, , , pv0] = H[n].split("|"), [ln, tn] = (lt0 || "/").split("/");
+        const corta = x => x.replace(/^0/, "");
+        const partes = hs0 === "?" ? [] : hs0.split("+").map(x => x.split("-").map(corta).join("–"));
+        // 🕐 El horario, grande (es lo que se mira); el turno, pequeño debajo (casi nadie se los sabe)
+        // entrada arriba y salida debajo (en partido: la primera entrada y la última salida), que se lean de un vistazo
+        const ini0 = partes.length ? partes[0].split("–")[0] : "", fin0 = partes.length ? partes[partes.length - 1].split("–").pop() : "";
+        hr = `<div class="hr">${partes.length > 1
+          ? partes.map(x => `<span class="hp">${x.replace("–", "-")}</span>`).join("")  // partido: los dos tramos enteros
+          : partes.length ? `<span class="hh">${ini0}</span><span class="hh">${fin0}</span>` : ""}`
+          + `${tn ? `<span class="tt">T${String(tn).replace(/^0+(?=\d)/, "")}</span>` : ""}`
+          + `${pv0 === "p" ? '<span class="pt">previsto</span>' : ""}</div>`;
+          return hr;
 }
 function ponLibran(n) {  // 👥 la franja de debajo: quién libra el día que has tocado (en cualquier pestaña)
   const b = document.getElementById("libran"); if (!b) return;
