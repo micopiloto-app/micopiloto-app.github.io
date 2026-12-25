@@ -465,6 +465,19 @@ function notaBar(n) {
 // 🗂 la ficha bonita de un día con turno. bts: [{id, text, s (secundario)}]; cb(id) al tocar uno
 const DSEM = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
 const MESF = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+// 👥 Qué grupos libran cada día: el calendario oficial de grupos de cada año (grupos.json, en esta misma web),
+//  para todos los días que tenga, sin cargar el enlace
+let GRUPOS_A = {};
+fetch("grupos.json").then(r => r.json()).then(j => { GRUPOS_A = j || {}; }).catch(() => {});
+function libranDia(n) {
+  const f = fechaDe(n), tb = GRUPOS_A[f.getFullYear()]; if (!tb) return "";
+  const k = Math.round((new Date(f.getFullYear(), f.getMonth(), f.getDate()) - new Date(f.getFullYear(), 0, 1)) / 864e5);
+  const lib = Object.keys(tb).filter(g => tb[g][k] && tb[g][k] !== ".");
+  if (!lib.length) return "";
+  const por = {}; lib.forEach(s => (por[s[0]] = por[s[0]] || []).push(s.slice(1)));
+  return Object.keys(por).sort().map(g => { const tot = Object.keys(tb).filter(x => x[0] === g).length, l = por[g].sort();
+    return l.length === tot ? `grupo ${g} entero` : l.map(x => g + x).join(", "); }).join(", ");
+}
 function ficha(n, cabecera, bts, cb) {
   const H_ = (H[n] || "?|").split("|"), [hs, lt, co, bu, pv] = H_, [ln, tn] = (lt || "/").split("/"), f = fechaDe(n);
   const e_ = t => String(t == null ? "" : t).replace(/[&<>]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"})[c]);
@@ -483,7 +496,7 @@ function ficha(n, cabecera, bts, cb) {
   const vj = ((D.vj || {})[n] || "").split("\n")[0];
   if (vj) h += fila("🧭", e_(vj.replace(/^🧭\s*/, "")));
   if (pv === "p") h += fila("⏳", "Aún no te lo han nombrado", "se coteja a las 15:00");
-  if ((D.lg || {})[n]) h += fila("👥", `Ese día libran: <b>${e_(D.lg[n])}</b>`, "para cambiar con alguien");
+  if (libranDia(n)) h += fila("👥", `Ese día libran: <b>${e_(libranDia(n))}</b>`, "para cambiar con alguien");
   (NOTAS[n] || []).forEach(t => { h += fila("📝", e_(t)); });
   h += `<div class="bts">` + bts.map(b => `<div class="bt${b.s ? " s" : ""}" data-id="${b.id}">${e_(b.text)}</div>`).join("") + `</div></div>`;
   const el = document.getElementById("ficha"); el.innerHTML = h; el.classList.add("ver");
@@ -570,7 +583,7 @@ tira.addEventListener("click", ev => {
   // al tocar un libre que viene, se puede llevar a Cambia Libranza para cambiarlo
   if (D.t === "Mi Copiloto" && tg && tg.showPopup && tg.sendData && modo.k !== "v" && !modo.sel.has(n)) {
     if (cd === "l" && n > hoyI) {
-      const m_ = ((D.lg || {})[n] ? "👥 Ese día libran: " + D.lg[n] + "\n\n" : "") + "¿Quieres cambiar este libre con un compañero de tu estación? Te lo llevo a Cambia Libranza ya apuntado.";
+      const m_ = (libranDia(n) ? "👥 Ese día libran: " + libranDia(n) + "\n\n" : "") + "¿Quieres cambiar este libre con un compañero de tu estación? Te lo llevo a Cambia Libranza ya apuntado.";
       popup({title: `🔴 Libras el ${fmt(n)}`, message: m_ + notaCorta(n, 250 - m_.length),
         buttons: [{id: "d", type: "default", text: "🤝 Cambiarlo"}, {type: "cancel"}]},
         id => { if (id === "d") tg.sendData(JSON.stringify({i: D.i, doy: n})); });
