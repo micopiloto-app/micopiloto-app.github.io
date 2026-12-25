@@ -101,6 +101,7 @@ font-size:16px;font-weight:600}
 <div class="edb"><button id="eda">➕ Añadir otra</button><button id="edok">Listo</button></div></div>
 <div id="vp"><div id="tira"></div></div>
 <div id="nbar"></div>
+<div id="libran" style="margin:10px 12px 4px;padding:10px 12px;border-radius:12px;background:var(--tg-theme-secondary-bg-color,#eef2f7);font-size:15px;line-height:1.35">👥 Toca un día y aquí te digo <b>qué grupos libran</b> ese día.</div>
 <div class="ley" id="ley"></div>
 <div id="promo" style="display:none;margin:14px 12px 0;padding:10px 12px;border-radius:12px;font-size:13px;line-height:1.35;background:var(--tg-theme-secondary-bg-color,#f2f4f7);color:var(--tg-theme-text-color,#222);cursor:pointer">🚀 Con <b>Mi Copiloto</b> verías aquí también tus <b>turnos</b>, tus <b>viajes</b> y tus <b>notas</b>. <u>Pruébalo</u></div>
 <div id="aviso"></div>
@@ -509,9 +510,16 @@ function notaCorta(n, sitio) {
   let t = "\n📝 " + l.join("\n📝 ");
   return t.length > sitio ? t.slice(0, sitio - 22) + "… (abajo, entera)" : t;
 }
+function ponLibran(n) {  // 👥 la franja de debajo: quién libra el día que has tocado (en cualquier pestaña)
+  const b = document.getElementById("libran"); if (!b) return;
+  const f = fechaDe(n), q = libranDia(n), e_ = t => String(t).replace(/[&<>]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"})[c]);
+  b.innerHTML = `👥 <b>${DSEM[f.getDay()]} ${f.getDate()} de ${MESF[f.getMonth()]}</b>: ` +
+    (q ? `libran <b>${e_(q)}</b>` : (GRUPOS_A[f.getFullYear()] ? "no libra ningún grupo" : `aún no tengo el calendario de grupos de ${f.getFullYear()}`));
+}
 tira.addEventListener("click", ev => {
   const el = ev.target.closest(".d"); if (!el) return;
   const n = +el.dataset.n;
+  try { ponLibran(n); } catch (_) {}
   const cd = D.c[n];
   notaBar(n);
   if (modo.k === "n") { if (n >= 0 && n < N) abreNotas(n); return; }
