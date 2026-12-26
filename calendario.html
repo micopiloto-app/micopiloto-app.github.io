@@ -287,7 +287,7 @@ const fmt = n => { const f = fechaDe(n); return String(f.getDate()).padStart(2, 
 const H = D.h || {};
 const Y = D.y || {};
 const K = D.k || {};  // 🔁 cambios: "b" buscas, "d" das (propuestos en Cambia Libranza), "h" hecho
-const KT = {b: "🔁 busco", d: "🔁 doy", h: "🔁 cambiado", t: "🔁 turno", s: "📎 sellada", r: "📩 te proponen", e: "⏳ esperas", m: "🔎 encajan"};
+const KT = {x: "🏢 pendiente", b: "🔁 busco", d: "🔁 doy", h: "🔁 cambiado", t: "🔁 turno", s: "📎 sellada", r: "📩 te proponen", e: "⏳ esperas", m: "🔎 encajan"};
 const KX = D.kx || {};  // 🤝 «Mis cambios» (Cambia Libranza): lo de cada día marcado, para enseñarlo al tocarlo
 const NOTAS = {}; Object.entries(D.no || {}).forEach(([n, v]) => NOTAS[n] = v.slice());  // 📝 notas de cada día
 const notasCambio = new Set();  // días cuyas notas has tocado
@@ -567,6 +567,10 @@ tira.addEventListener("click", ev => {
     return;
   }
   // 🔁 Cambio ya cerrado con un compañero: con quién y de qué
+  if (K[n] === "x" && KI[n] && modo.k !== "n" && tg && tg.showPopup) {  // 🏢 cambio con la empresa pendiente
+    popup({title: `🏢 Cambio del ${fmt(n)}`, message: KI[n] + "." + notaCorta(n, 100), buttons: [{type: "ok"}]});
+    return;
+  }
   if (K[n] === "h" && (KI[n] || D.t === "Mi Copiloto") && tg && tg.showPopup && tg.sendData) {
     popup({title: `🔁 Cambio del ${fmt(n)}`, message: (KI[n] ? KI[n] + ".\nLa petición sellada, cuando te la manden, se guarda aquí." : "Tienes un cambio este día.") + notaCorta(n, 100),
       buttons: [{type: "ok"}].concat(D.t === "Mi Copiloto" ? [{id: "q", type: "destructive", text: "🗑 Quitar"}] : [])},
