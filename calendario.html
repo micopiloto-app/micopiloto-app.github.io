@@ -342,7 +342,7 @@ function pinta() {
     lecab.innerHTML = `<div style="display:flex;gap:6px;justify-content:center;margin-bottom:6px">`
       + `<span class="chip${modo.con === "c" ? " on" : ""}" data-con="c">🤝 Con un compañero</span>`
       + `<span class="chip${modo.con === "e" ? " on" : ""}" data-con="e">🏢 Con la empresa</span></div>`
-      + (modo.con === "e" ? "Toca el día que quieres librar 🟢 y luego uno de tus libres 🔴 para trabajarlo 🔨. Te enseño la solicitud antes de enviarla."
+      + (modo.con === "e" ? "Toca, en el orden que quieras, el día que quieres librar 🟢 y uno de tus libres 🔴 para trabajarlo 🔨. Te enseño la solicitud antes de enviarla."
          : modo.con === "c" ? "Toca un libre 🔴 para cambiarlo en Cambia Libranza, o un día que trabajas para cambiar el turno en Cambia Turno."
          : "¿Con quién quieres cambiar?");
     if (modo.con === "e") {  // 🏢 los cambios con la empresa que ya tienes pedidos, a la vista
@@ -375,7 +375,7 @@ function pinta() {
       }
       if (modo.k === "e") {  // 🔄 1º el día que quieres librar (uno que trabajas), 2º el que trabajas a cambio (uno de tus libres)
         const ok = modo.con === "c" ? (n > hoyI && n < N && !"v-".includes(c))
-                 : modo.con === "e" && n > hoyI && n < N && (modo.lib == null ? !"lv-oe".includes(c) : (c === "l" || n === modo.lib));
+                 : modo.con === "e" && n > hoyI && n < N && (c === "l" || !"lv-oe".includes(c));  // (en el orden que quieras)
         const et = n === modo.lib ? '<span class="ti">🟢 LIBRAR</span>' : n === modo.tra ? '<span class="ti">🔨 TRABAJO</span>' : "";
         const hr_ = horasDia(n);  // (25/12: en «Cambiar» no salían tus turnos previstos: que se vean como en las demás)
         // 🏢 (26/12) aquí también: el cambio con la empresa ya pedido (esquina violeta) y tus días pedidos, con su color
@@ -415,8 +415,11 @@ function mueve(anima = true) {
 function cuenta() {
   try { resumenMes(meses[cur]); } catch (_) {}
   if (modo.k === "e" && modo.con !== "e") { document.getElementById("hecho").textContent = modo.con === "c" ? "Toca el día que quieres cambiar" : "Elige arriba con quién"; return; }
-  if (modo.k === "e") { document.getElementById("hecho").textContent = modo.lib == null ? "1º toca el día que quieres LIBRAR"
-      : modo.tra == null ? "2º toca el libre que TRABAJAS a cambio" : `Revisar: libro el ${fmt(modo.lib)}, trabajo el ${fmt(modo.tra)}`; return; }
+  if (modo.k === "e") { document.getElementById("hecho").textContent =
+      modo.lib == null && modo.tra == null ? "Toca los dos días: el que LIBRAS y el libre que TRABAJAS"
+      : modo.lib == null ? `Trabajas el ${fmt(modo.tra)}: ahora el día que quieres LIBRAR`
+      : modo.tra == null ? `Libras el ${fmt(modo.lib)}: ahora el libre que TRABAJAS a cambio`
+      : `Revisar: libro el ${fmt(modo.lib)}, trabajo el ${fmt(modo.tra)}`; return; }
   if (modo.k === "n") { const k = notasCambio.size; document.getElementById("hecho").textContent = k ? `Guardar notas · ${k} día${k > 1 ? "s" : ""}` : "Toca un día para apuntar una nota"; return; }
   if (modo.k === "v" || modo.k === "t") { document.getElementById("hecho").style.display = "none"; return; }  // 👀 solo ver (calendario para la familia)
   if (modo.k === "h") { document.getElementById("hecho").textContent = modo.sel.size ? `Quiero ${modo.sel.size} día${modo.sel.size > 1 ? "s" : ""} a cambio · Seguir` : "Cualquier día (lo habláis) · Seguir"; return; }
@@ -548,13 +551,11 @@ tira.addEventListener("click", ev => {
     if (n === modo.lib) { modo.lib = null; modo.tra = null; }
     else if (n === modo.tra) modo.tra = null;
     else if (n <= hoyI || n >= N) return;
-    else if (modo.lib == null) {
-      if ("lv-oe".includes(cd)) return popup({title: `El ${fmt(n)} ya libras`, message: "Primero toca un día que TRABAJES: es el que quieres librar."});
-      modo.lib = n;
-    } else {
-      if (cd !== "l") return popup({title: `El ${fmt(n)} trabajas`, message: "Para trabajar a cambio, toca uno de tus libres (en rojo)."});
-      modo.tra = n;
-    }
+    // (26/12: en el orden que quieras: un libre tuyo 🔴 es el que trabajas; un día que trabajas, el que libras)
+    else if (cd === "l") modo.tra = n;
+    else if ("v-oe".includes(cd)) return popup({title: `El ${fmt(n)} no vale`, message: "Ese día ya lo tienes de vacaciones o concedido. "
+                                                + "Toca un día que trabajas (el que quieres librar) y uno de tus libres 🔴 (el que trabajas a cambio)."});
+    else modo.lib = n;
     if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
     pinta(); return;
   }
