@@ -387,7 +387,7 @@ function pinta() {
       if ((modo.k === "g" || modo.k === "h") && n === modo.busco) cls += " busco";
       let hr = horasDia(n);
       if (hr) cls += " con";
-      const ti = Y[n] ? `<span class="ti">${Y[n]}</span>` : K[n] ? `<span class="ti">${KT[K[n]]}</span>`
+      const ti = Y[n] ? `<span class="ti">${Y[n]}</span>` : (K[n] && K[n] !== "x") ? `<span class="ti">${KT[K[n]]}</span>`
                : (c === "w" && !hr ? '<span class="ti">trabajas</span>' : "");
       const nn = (NOTAS[n] || []).length ? '<span class="nn">📝</span>' : "";
       // 🏢 (26/12) cambio con la empresa pendiente: una esquina violeta con 🏢, también si el día está pedido con un libre
@@ -835,6 +835,20 @@ if (QS.get("g") !== null && !isNaN(+QS.get("g"))) {
   resultado = {q: {a: [], q: []}, o: {a: [], q: []}}; pendientes = [{k: "q", n: +QS.get("g")}];
   setTimeout(siguiente, 50);
 }
+// 📅 (26/12) Los turnos previstos de los próximos meses (turno fijo o plan de correturnos): no caben en el enlace,
+//  así que se piden al servidor de Mi Copiloto y se pintan encima (solo los días que el enlace no trae)
+(function () {
+  const q = new URLSearchParams(location.search), pt = q.get("pt"), srv = q.get("srv");
+  if (!pt || !srv) return;
+  fetch(srv + "/api_cal_prev?k=" + encodeURIComponent(pt)).then(r => r.json()).then(j => {
+    let n_ = 0;
+    Object.entries(j || {}).forEach(([iso, v]) => {
+      const [a, m, d] = iso.split("-").map(Number), n = idx(new Date(a, m - 1, d, 12));
+      if (n >= 0 && n < D.c.length && !H[n] && D.c[n] !== "l" && D.c[n] !== "v") { H[n] = v; n_++; }
+    });
+    if (n_) { try { pinta(); } catch (_) {} }
+  }).catch(() => {});
+})();
 // 📲 El calendario en la pantalla del móvil, con SU icono (no el de Mi Copiloto). Se instala desde el navegador:
 //    Mi Copiloto lo sirve al día y mira cada vez que sigas teniéndolo activo.
 (function () {
