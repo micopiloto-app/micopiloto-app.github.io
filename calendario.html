@@ -345,6 +345,11 @@ function pinta() {
       + (modo.con === "e" ? "Toca el día que quieres librar 🟢 y luego uno de tus libres 🔴 para trabajarlo 🔨. Te enseño la solicitud antes de enviarla."
          : modo.con === "c" ? "Toca un libre 🔴 para cambiarlo en Cambia Libranza, o un día que trabajas para cambiar el turno en Cambia Turno."
          : "¿Con quién quieres cambiar?");
+    if (modo.con === "e") {  // 🏢 los cambios con la empresa que ya tienes pedidos, a la vista
+      const ya = [...new Set(Object.keys(K).filter(n => K[n] === "x" && (D.ki || {})[n]).map(n => D.ki[n].split(" · ")[0]))];
+      if (ya.length) lecab.innerHTML += `<div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(142,91,214,.18);text-align:left">`
+        + ya.map(x => x.replace(/[&<>]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"})[c])).join("<br>") + `</div>`;
+    }
   }
   document.getElementById("ayu")?.remove();
   tira.innerHTML = "";
@@ -373,7 +378,10 @@ function pinta() {
                  : modo.con === "e" && n > hoyI && n < N && (modo.lib == null ? !"lv-oe".includes(c) : (c === "l" || n === modo.lib));
         const et = n === modo.lib ? '<span class="ti">🟢 LIBRAR</span>' : n === modo.tra ? '<span class="ti">🔨 TRABAJO</span>' : "";
         const hr_ = horasDia(n);  // (25/12: en «Cambiar» no salían tus turnos previstos: que se vean como en las demás)
-        h += `<div class="d${"lv".includes(c) ? " " + c : ""}${hr_ ? " con" : ""}${ok || n === modo.tra ? "" : " x"}${n === modo.lib || n === modo.tra ? " sel" : ""}${n === hoyI ? " hoy" : ""}" data-n="${n}">${d}${et || hr_}</div>`;
+        // 🏢 (26/12) aquí también: el cambio con la empresa ya pedido (esquina violeta) y tus días pedidos, con su color
+        const em_ = K[n] === "x" ? '<span class="emp">🏢</span>' : "";
+        const yt_ = !et && Y[n] ? `<span class="ti">${Y[n]}</span>` : "";
+        h += `<div class="d${"lvpoe".includes(c) ? " " + c : ""}${hr_ ? " con" : ""}${em_ ? " ex" : ""}${ok || n === modo.tra ? "" : " x"}${n === modo.lib || n === modo.tra ? " sel" : ""}${n === hoyI ? " hoy" : ""}" data-n="${n}">${em_}${d}${et || yt_ || hr_}</div>`;
         continue;
       }
       if (modo.k === "n") { if (n < 0 || n >= N) cls += " x"; }
