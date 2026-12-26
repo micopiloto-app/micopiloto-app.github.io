@@ -27,6 +27,7 @@ background:var(--sec);position:relative}
 .d.x{opacity:.5}.d.x.con{opacity:.8}.d.l{background:#E24B4A;color:#fff}.d.v{background:#378ADD;color:#fff}.d.o{background:#639922;color:#fff}
 .d.w{box-shadow:inset 4px 0 0 #E24B4A}.ti{display:block;font-size:9px;font-weight:700;letter-spacing:.2px}
 .d.r::before{content:"⭐";position:absolute;top:0;left:2px;font-size:9px}
+.d.ex{background-image:linear-gradient(225deg,#8e5bd6 0 22%,transparent 22%)} .d .emp{position:absolute;top:1px;right:3px;font-size:11px}
 .d.e{background:#EF9F27;color:#412402}.d.p{background:#FAC775;color:#412402}.d.f{outline:2px dashed #378ADD;outline-offset:-3px}
 .d.sel{box-shadow:inset 0 0 0 3px var(--btn);}
 .d.sel::after{content:"✓";position:absolute;top:1px;right:4px;font-size:11px;color:var(--btn)}
@@ -389,7 +390,9 @@ function pinta() {
       const ti = Y[n] ? `<span class="ti">${Y[n]}</span>` : K[n] ? `<span class="ti">${KT[K[n]]}</span>`
                : (c === "w" && !hr ? '<span class="ti">trabajas</span>' : "");
       const nn = (NOTAS[n] || []).length ? '<span class="nn">📝</span>' : "";
-      h += `<div class="${cls}" data-n="${n}">${nn}${d}${ti}${hr}</div>`;
+      // 🏢 (26/12) cambio con la empresa pendiente: una esquina violeta con 🏢, también si el día está pedido con un libre
+      const em = K[n] === "x" ? '<span class="emp">🏢</span>' : "";
+      h += `<div class="${cls}${em ? " ex" : ""}" data-n="${n}">${nn}${em}${d}${ti}${hr}</div>`;
     }
     div.innerHTML = h + "</div>"; tira.appendChild(div);
   });
@@ -691,13 +694,13 @@ vp.addEventListener("touchend", () => {
   x0 = null; mueve();
 });
 // Leyenda
-const LEY = [["#E24B4A","libras"],["#378ADD","vacaciones"],["#639922","concedido"],["#EF9F27","en espera"],["#FAC775","pedido, pendiente"]];
+const LEY = [["#E24B4A","libras"],["#378ADD","vacaciones"],["#639922","concedido"],["#EF9F27","en espera"],["#FAC775","pedido, pendiente"],["#8e5bd6","🏢 cambio con la empresa"]];
 function ley() {
   document.getElementById("ley").innerHTML = modo.k === "l"
     ? [["#2b2b2b", "completo, con lista de espera"], ["#2f6fd6", "lleno para RESTO"], ["#8a8a8a", "lleno por L06-L26"],
        ["#c62828", "festivo"], ["var(--sec)", "sin lista"]].map(([c, n]) => `<span><i style="background:${c}"></i>${n}</span>`).join("")
       + `<span>👥 personas en la lista · <b style="color:#d4a600">TÚ 3º</b> tu puesto</span>`
-    : LEY.filter(([, n], i) => D.c.includes("lvoep"[i])).map(([c, n]) => `<span><i style="background:${c}"></i>${n}</span>`).join("");
+    : LEY.filter(([, n], i) => i < 5 ? D.c.includes("lvoep"[i]) : Object.values(D.k || {}).includes("x")).map(([c, n]) => `<span><i style="background:${c}"></i>${n}</span>`).join("");
 }
 ley();
   + (Object.keys(R).length ? '<span>⭐ te conviene pedir</span>' : "")
