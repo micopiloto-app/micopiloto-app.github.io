@@ -289,6 +289,7 @@ const H = D.h || {};
 const Y = D.y || {};
 const K = D.k || {};  // 🔁 cambios: "b" buscas, "d" das (propuestos en Cambia Libranza), "h" hecho
 const KT = {x: "🏢 pendiente", b: "🔁 busco", d: "🔁 doy", h: "🔁 cambiado", t: "🔁 turno", s: "📎 sellada", r: "📩 te proponen", e: "⏳ esperas", m: "🔎 encajan"};
+const BD = D.bd || {};  // 🎁 {día: ["grupo 1A lo da …"]}: libres que dan otros y tú trabajas (los podrías coger)
 const BQ = D.bq || {};  // 👀 {día: ["grupo 2C · te daría lun 08/08…", …]}: lo que buscan otros y tú puedes dar
 const KX = D.kx || {};  // 🤝 «Mis cambios» (Cambia Libranza): lo de cada día marcado, para enseñarlo al tocarlo
 const NOTAS = {}; Object.entries(D.no || {}).forEach(([n, v]) => NOTAS[n] = v.slice());  // 📝 notas de cada día
@@ -339,8 +340,8 @@ function pinta() {
   modos.forEach(m => m.el && m.el.classList.toggle("on", m === modo));
   lecab.style.display = modo.k === "l" || modo.k === "e" ? "block" : "none";
   if (modo.k === "b") lecab.textContent = D.t === "Cambia Libranza"
-    ? (Object.keys(BQ).length ? "👥 Días que TÚ libras y otros compañeros de tu estación buscan. Toca uno para ver qué te darían a cambio."
-       : "👥 Ahora mismo nadie de tu estación busca un día que tú libres. Te aviso cuando pase.")
+    ? ((Object.keys(BQ).length || Object.keys(BD).length) ? "👥 = días que TÚ libras y otros buscan (se los puedes dar) · 🎁 = días que otros dan y tú trabajas (los puedes coger). Toca uno para verlo."
+       : "Ahora mismo nadie de tu estación busca un día que tú libres ni da uno que tú trabajes. Te aviso cuando pase.")
     : (Object.keys(BQ).length ? "👥 Días en que alguien de tu estación busca un turno como el TUYO. Toca uno para verlo y ofrecérselo."
        : "👥 Ahora mismo nadie busca un turno como los tuyos (salen los días que sé tu turno: fijos, plan de correturnos o Mi Copiloto).");
   if (modo.k === "l") lecab.textContent = "Cómo están las listas de espera" + (D.lea ? " · " + D.lea : "") + ". Toca un día para pedirlo.";
@@ -402,9 +403,9 @@ function pinta() {
       let hr = horasDia(n);
       if (hr) cls += " con";
       // 👀 (28/12) «Buscan»: los días que TÚ libras y otros compañeros buscan (los puedes dar)
-      const bq_ = modo.k === "b" && BQ[n] ? BQ[n].length : 0;
-      if (bq_) cls += " bq";
-      const ti = bq_ ? `<span class="ti">👥 ${bq_}</span>` : Y[n] ? `<span class="ti">${Y[n]}</span>` : (K[n] && K[n] !== "x") ? `<span class="ti">${KT[K[n]]}</span>`
+      const bq_ = modo.k === "b" && BQ[n] ? BQ[n].length : 0, bd_ = modo.k === "b" && BD[n] ? BD[n].length : 0;
+      if (bq_ || bd_) cls += " bq";
+      const ti = (bq_ || bd_) ? `<span class="ti">${bq_ ? "👥 " + bq_ : ""}${bq_ && bd_ ? " " : ""}${bd_ ? "🎁 " + bd_ : ""}</span>` : Y[n] ? `<span class="ti">${Y[n]}</span>` : (K[n] && K[n] !== "x") ? `<span class="ti">${KT[K[n]]}</span>`
                : (c === "w" && !hr ? '<span class="ti">trabajas</span>' : "");
       const nn = (NOTAS[n] || []).length ? '<span class="nn">📝</span>' : "";
       // 🏢 (26/12) cambio con la empresa pendiente: una esquina violeta con 🏢, también si el día está pedido con un libre
@@ -640,6 +641,13 @@ tira.addEventListener("click", ev => {
   }
   if (modo.k === "b") {  // 👀 quién busca un día que tú libras: verlo y ofrecérselo
     if (n < hoyI || n >= N) return;
+    if (BD[n] && !BQ[n]) {  // 🎁 alguien da este día y tú lo trabajas
+      popup({title: `🎁 Dan el ${fmt(n)}`, message: (BD[n].slice(0, 4).map(x => "• " + x).join("\n") + (BD[n].length > 4 ? `\n…y ${BD[n].length - 4} más` : "")
+               + "\n\nTú trabajas ese día: lo puedes coger a cambio de uno de tus libres.").slice(0, 250),
+        buttons: [{id: "s", type: "default", text: "🙋 Lo quiero"}, {type: "cancel"}]},
+        id => { if (id === "s" && tg && tg.sendData) tg.sendData(JSON.stringify({i: D.i, bd: n})); });
+      return;
+    }
     if (BQ[n]) {
       popup({title: `👥 Buscan el ${fmt(n)}`, message: (BQ[n].slice(0, 4).map(x => "• " + x).join("\n") + (BQ[n].length > 4 ? `\n…y ${BQ[n].length - 4} más` : "")
                + (D.t === "Cambia Libranza" ? "\n\nTú libras ese día: se lo puedes dar a cambio de uno de sus libres."
