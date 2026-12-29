@@ -520,19 +520,26 @@ function ficha(n, cabecera, bts, cb) {
     if (!pt || !srv || n > hoyI || !(hs && hs !== "?")) return;
     const iso = f.getFullYear() + "-" + String(f.getMonth() + 1).padStart(2, "0") + "-" + String(f.getDate()).padStart(2, "0");
     fetch(srv + "/api_cal_detalle?k=" + encodeURIComponent(pt) + "&d=" + iso, {cache: "no-store"}).then(r => r.json()).then(j => {
-      if (!j || !el.classList.contains("ver") || !(j.km || (j.viajes || []).length)) return;
+      if (!j || !el.classList.contains("ver") || !(j.km || (j.viajes || []).length || (j.viajes_bot || []).length || (j.reg || []).length)) return;
       const mm = s => { s = Math.round((s || 0) / 60); return s >= 60 ? Math.floor(s / 60) + " h " + String(s % 60).padStart(2, "0") + " min" : s + " min"; };
       const vmed = j.mov > 60 ? Math.round(j.km / (j.mov / 3600)) : 0;
       let x = `<div class="det"><div class="dett">📊 Detalle del turno</div>`;
       if (j.km) x += fila("🛣", `<b>${String(j.km).replace(".", ",")} km</b> recorridos`);
       if (j.mov) x += fila("🚌", `En marcha: <b>${mm(j.mov)}</b>` + (j.par ? ` · parado: <b>${mm(j.par)}</b>` : ""));
       if (vmed) x += fila("⏱", `Velocidad media en marcha: <b>${vmed} km/h</b>` + (j.vmax ? ` · máxima ${j.vmax} km/h` : ""));
-      const vs = j.viajes || [];
-      if (vs.length) x += fila("🧭", `<b>${vs.length} ${vs.length === 1 ? "viaje" : "viajes"}</b><br>` + vs.map(v =>
+      const vs = j.viajes || [], vb = j.viajes_bot || [];
+      if (vb.length >= vs.length && vb.length)  // (lo que vio Mi Copiloto por las paradas y tu autobús, aunque no abrieras el GPS)
+        x += fila("🧭", `<b>${vb.length} ${vb.length === 1 ? "viaje" : "viajes"}</b><br>` + vb.map(v =>
+          `Viaje ${e_(v.n)} → ${e_(v.a)}: llegaste a las <b>${e_(v.llega)}</b>` +
+          (v.ret >= 2 ? ` (${v.ret} min tarde)` : v.ret <= -2 ? ` (${-v.ret} min antes)` : " (a tu hora)")).join("<br>"));
+      else if (vs.length) x += fila("🧭", `<b>${vs.length} ${vs.length === 1 ? "viaje" : "viajes"}</b><br>` + vs.map(v =>
         `${e_(v.sale)} → ${e_(v.llega)}${v.a ? " · " + e_(v.a) : ""}`).join("<br>"));
+      const rg = j.reg || [];
+      if (rg.length) x += fila("🔀", "Regulación: " + rg.map(r => `${r.tipo === "larga" ? "larga" : "corta"} a las ${e_(r.h)}`).join(", "));
+      if (j.buses && j.buses.length) {}
       const pl = (j.paradas || []).filter(p => p.m >= 4);
       if (pl.length) x += fila("☕", `Paradas de más de 4 min: ` + pl.map(p => `${e_(p.h)} (${p.m} min)`).join(", "));
-      x += `<div class="detn">Lo que vio el GPS de Mi Copiloto mientras lo tenías abierto.</div></div>`;
+      x += `<div class="detn">Lo que vio Mi Copiloto: los viajes por las paradas y tu autobús; km, tiempos y velocidad, con el GPS abierto.</div></div>`;
       const bts_ = el.querySelector(".bts"); if (bts_) bts_.insertAdjacentHTML("beforebegin", x);
     }).catch(() => {});
   })();
