@@ -25,7 +25,7 @@ body{margin:0;font-family:-apple-system,Roboto,"Segoe UI",sans-serif;background:
 background:var(--sec);position:relative}
 .d{flex-direction:column;touch-action:manipulation;user-select:none;-webkit-user-select:none;cursor:pointer;line-height:1.05}.d.con{font-size:13px;aspect-ratio:auto;min-height:100%;padding:3px 1px}.hr{font-size:8px;font-weight:500;opacity:.9;margin-top:1px;text-align:center;line-height:1.15;white-space:nowrap;overflow:hidden;max-width:100%;letter-spacing:-.2px}.hr b{font-weight:700}.hh{display:block;font-size:11px;font-weight:800;letter-spacing:-.2px;line-height:1.1}.hp{display:block;font-size:8.5px;font-weight:800;letter-spacing:-.45px;line-height:1.2}.tt{display:block;font-size:7.5px;font-weight:500;opacity:.75}.pt{display:block;font-size:7px;color:#A32D2D;font-weight:700;letter-spacing:.2px}
 .d.x{opacity:.5}.d.x.con{opacity:.8}.d.l{background:#E24B4A;color:#fff}.d.v{background:#378ADD;color:#fff}.d.o{background:#639922;color:#fff}
-.d.w{box-shadow:inset 4px 0 0 #E24B4A}.ti{display:block;font-size:9px;font-weight:700;letter-spacing:.2px}
+.d.w{box-shadow:inset 4px 0 0 #E24B4A}.d.cw{background:#E8912D;color:#fff}.d.cw.sel::after{color:#fff}.ti{display:block;font-size:9px;font-weight:700;letter-spacing:.2px}
 .d.r::before{content:"⭐";position:absolute;top:0;left:2px;font-size:9px}
 .d.bq{outline:3px solid #2fb3ff;outline-offset:-3px} .d.ex{background-image:linear-gradient(225deg,#8e5bd6 0 22%,transparent 22%)} .d .emp{position:absolute;top:1px;right:3px;font-size:11px}
 .d.e{background:#EF9F27;color:#412402}.d.p{background:#FAC775;color:#412402}.d.f{outline:2px dashed #378ADD;outline-offset:-3px}
@@ -374,6 +374,8 @@ function pinta() {
       let cls = "d";
       if ("lvoepw".includes(c)) cls += " " + c;
       if (c === "f") cls += " f";
+      // 🔁 (29/12) día que era tu libre y has cambiado con un compañero: ahora lo trabajas → su propio color (no rojo de libre)
+      if ((K[n] === "h" || K[n] === "s") && !"lvoep".includes(c)) cls += " cw";
       if (modo.k === "l") {  // 🗓 vista de listas: solo el estado de la lista, grande y claro
         const e = n >= 0 && n < LE.length ? LE[n] : ".";
         const k = e === "." ? "L0" : "L L" + e;
@@ -390,7 +392,7 @@ function pinta() {
         // 🏢 (26/12) aquí también: el cambio con la empresa ya pedido (esquina violeta) y tus días pedidos, con su color
         const em_ = K[n] === "x" ? '<span class="emp">🏢</span>' : "";
         const yt_ = !et && Y[n] ? `<span class="ti">${Y[n]}</span>` : "";
-        h += `<div class="d${"lvpoe".includes(c) ? " " + c : ""}${hr_ ? " con" : ""}${em_ ? " ex" : ""}${ok || n === modo.tra ? "" : " x"}${n === modo.lib || n === modo.tra ? " sel" : ""}${n === hoyI ? " hoy" : ""}" data-n="${n}">${em_}${d}${et || yt_ || hr_}</div>`;
+        h += `<div class="d${"lvpoe".includes(c) ? " " + c : ""}${(K[n] === "h" || K[n] === "s") && !"lvoep".includes(c) ? " cw" : ""}${hr_ ? " con" : ""}${em_ ? " ex" : ""}${ok || n === modo.tra ? "" : " x"}${n === modo.lib || n === modo.tra ? " sel" : ""}${n === hoyI ? " hoy" : ""}" data-n="${n}">${em_}${d}${et || yt_ || hr_}</div>`;
         continue;
       }
       if (modo.k === "n") { if (n < 0 || n >= N) cls += " x"; }
@@ -797,6 +799,7 @@ ley();
   + (Object.keys(K).length ? '<span>🔁 cambio propuesto o hecho</span>' : "")
   + (Object.values(K).includes("s") ? '<span>📎 petición sellada (tócala)</span>' : "")
   + (D.c.includes("w") ? '<span><i style="box-shadow:inset 4px 0 0 #E24B4A;background:var(--sec)"></i>trabajas en tu libre</span>' : "")
+  + (Object.keys(K).some(k_ => (K[k_] === "h" || K[k_] === "s") && !"lvoep".includes(D.c[k_])) ? '<span><i style="background:#E8912D"></i>cambiado: lo trabajas</span>' : "")
   + (D.c.includes("f") ? '<span><i style="outline:2px dashed #378ADD;outline-offset:-2px"></i>festivo</span>' : "")
   + (D.m.some(m => m.k === "n") ? '<span>📝 tiene notas</span>' : "")
   + '<span><i style="box-shadow:inset 0 0 0 2px var(--btn)"></i>elegido</span>';
