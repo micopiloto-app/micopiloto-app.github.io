@@ -582,10 +582,25 @@ tira.addEventListener("click", ev => {
   }
   // 📎 Día con la petición sellada de un cambio: verla
   const KI = D.ki || {};  // «Cambio de turno con Luis (nº 67890)»
-  if (K[n] === "s" && tg && tg.showPopup && tg.sendData) {
+  // (29/12) En «Pedir», un día con un cambio hecho se marca como cualquier otro (pedirlo por un generado, librarlo…)
+  const pedible = n > hoyI && PUEDE.p(cd) && !(H[n] && !PREV(n));
+  const yaPidiendo = modo.k === "p" && pedible;
+  const accionesCambio = () => {  // qué más se puede hacer con un día que tuvo un cambio
+    const pm = modos.find(m => m.k === "p"), bs = [];
+    if (pm && pedible && !pm.sel.has(n)) bs.push({id: "p", type: "default", text: "📌 Pedirlo (generado u otro)"});
+    if (n > hoyI && cd === "l") bs.push({id: "c", type: "default", text: "🤝 Cambiarlo otra vez"});
+    return bs;
+  };
+  const hacerCambio = id => {
+    if (id === "p") { const pm = modos.find(m => m.k === "p"); pm.sel.add(n); modo = pm; pinta(); ley();
+                      if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged(); return true; }
+    if (id === "c") { aCompanero(n, cd); return true; }
+    return false;
+  };
+  if (K[n] === "s" && !yaPidiendo && tg && tg.showPopup && tg.sendData) {
     popup({title: `📎 Cambio del ${fmt(n)}`, message: (KI[n] ? KI[n] + ".\n" : "") + "Tienes guardada la petición sellada de este cambio." + notaCorta(n, 120),
-      buttons: [{id: "v", type: "default", text: "📎 Ver la petición"}].concat(D.t === "Mi Copiloto" ? [{id: "q", type: "destructive", text: "🗑 Quitar"}] : []).concat([{type: "cancel"}])},
-      id => { if (id === "v") tg.sendData(JSON.stringify({i: D.i, ver: n})); if (id === "q") tg.sendData(JSON.stringify({i: D.i, quita: n})); });
+      buttons: [{id: "v", type: "default", text: "📎 Ver la petición"}].concat(accionesCambio()).slice(0, 2).concat(D.t === "Mi Copiloto" ? [{id: "q", type: "destructive", text: "🗑 Quitar"}] : [{type: "cancel"}])},
+      id => { if (hacerCambio(id)) return; if (id === "v") tg.sendData(JSON.stringify({i: D.i, ver: n})); if (id === "q") tg.sendData(JSON.stringify({i: D.i, quita: n})); });
     return;
   }
   // 🔁 Cambio ya cerrado con un compañero: con quién y de qué
@@ -593,10 +608,12 @@ tira.addEventListener("click", ev => {
     popup({title: `🏢 Cambio del ${fmt(n)}`, message: KI[n] + "." + notaCorta(n, 100), buttons: [{type: "ok"}]});
     return;
   }
-  if (K[n] === "h" && (KI[n] || D.t === "Mi Copiloto") && tg && tg.showPopup && tg.sendData) {
-    popup({title: `🔁 Cambio del ${fmt(n)}`, message: (KI[n] ? KI[n] + ".\nLa petición sellada, cuando te la manden, se guarda aquí." : "Tienes un cambio este día.") + notaCorta(n, 100),
-      buttons: [{type: "ok"}].concat(D.t === "Mi Copiloto" ? [{id: "q", type: "destructive", text: "🗑 Quitar"}] : [])},
-      id => { if (id === "q") tg.sendData(JSON.stringify({i: D.i, quita: n})); });
+  if (K[n] === "h" && !yaPidiendo && (KI[n] || D.t === "Mi Copiloto") && tg && tg.showPopup && tg.sendData) {
+    const acc_ = accionesCambio();
+    popup({title: `🔁 Cambio del ${fmt(n)}`, message: (KI[n] ? KI[n] + ".\nLa petición sellada, cuando te la manden, se guarda aquí." : "Tienes un cambio este día.")
+            + (acc_.length ? "\n\nLo puedes volver a pedir o cambiar desde aquí." : "") + notaCorta(n, 100),
+      buttons: acc_.concat(D.t === "Mi Copiloto" ? [{id: "q", type: "destructive", text: "🗑 Quitar"}] : []).slice(0, 2).concat([{type: "ok"}])},
+      id => { if (hacerCambio(id)) return; if (id === "q") tg.sendData(JSON.stringify({i: D.i, quita: n})); });
     return;
   }
   // ✅ Concedido o ⏳ en espera: qué hacer con él (cambiarlo con un compañero o anularlo)
