@@ -88,6 +88,8 @@ font-size:16px;font-weight:600}
 #ficha .bts{display:flex;flex-direction:column;gap:8px;margin-top:14px}
 #ficha .bt{padding:14px;border-radius:14px;text-align:center;font-size:17px;font-weight:700;background:var(--btn);color:var(--btx)}
 #ficha .bt.s{background:var(--sec);color:var(--tx)}
+.det{margin-top:10px;border-top:1px solid rgba(127,127,127,.25);padding-top:8px}.dett{font-weight:700;margin:2px 0 6px}
+.detn{font-size:12px;opacity:.6;margin-top:4px}
 </style></head><body>
 <div id="tit"></div>
 <div class="tabs" id="tabs"></div>
@@ -512,6 +514,28 @@ function ficha(n, cabecera, bts, cb) {
   (NOTAS[n] || []).forEach(t => { h += fila("📝", e_(t)); });
   h += `<div class="bts">` + bts.map(b => `<div class="bt${b.s ? " s" : ""}" data-id="${b.id}">${e_(b.text)}</div>`).join("") + `</div></div>`;
   const el = document.getElementById("ficha"); el.innerHTML = h; el.classList.add("ver");
+  // 📊 (29/12) El detalle de lo que hiciste ese día (del GPS de Mi Copiloto, sin entrar en Mi Estación)
+  (function () {
+    const q = new URLSearchParams(location.search), pt = q.get("pt"), srv = q.get("srv");
+    if (!pt || !srv || n > hoyI || !(hs && hs !== "?")) return;
+    const iso = f.getFullYear() + "-" + String(f.getMonth() + 1).padStart(2, "0") + "-" + String(f.getDate()).padStart(2, "0");
+    fetch(srv + "/api_cal_detalle?k=" + encodeURIComponent(pt) + "&d=" + iso, {cache: "no-store"}).then(r => r.json()).then(j => {
+      if (!j || !el.classList.contains("ver") || !(j.km || (j.viajes || []).length)) return;
+      const mm = s => { s = Math.round((s || 0) / 60); return s >= 60 ? Math.floor(s / 60) + " h " + String(s % 60).padStart(2, "0") + " min" : s + " min"; };
+      const vmed = j.mov > 60 ? Math.round(j.km / (j.mov / 3600)) : 0;
+      let x = `<div class="det"><div class="dett">📊 Detalle del turno</div>`;
+      if (j.km) x += fila("🛣", `<b>${String(j.km).replace(".", ",")} km</b> recorridos`);
+      if (j.mov) x += fila("🚌", `En marcha: <b>${mm(j.mov)}</b>` + (j.par ? ` · parado: <b>${mm(j.par)}</b>` : ""));
+      if (vmed) x += fila("⏱", `Velocidad media en marcha: <b>${vmed} km/h</b>` + (j.vmax ? ` · máxima ${j.vmax} km/h` : ""));
+      const vs = j.viajes || [];
+      if (vs.length) x += fila("🧭", `<b>${vs.length} ${vs.length === 1 ? "viaje" : "viajes"}</b><br>` + vs.map(v =>
+        `${e_(v.sale)} → ${e_(v.llega)}${v.a ? " · " + e_(v.a) : ""}`).join("<br>"));
+      const pl = (j.paradas || []).filter(p => p.m >= 4);
+      if (pl.length) x += fila("☕", `Paradas de más de 4 min: ` + pl.map(p => `${e_(p.h)} (${p.m} min)`).join(", "));
+      x += `<div class="detn">Lo que vio el GPS de Mi Copiloto mientras lo tenías abierto.</div></div>`;
+      const bts_ = el.querySelector(".bts"); if (bts_) bts_.insertAdjacentHTML("beforebegin", x);
+    }).catch(() => {});
+  })();
   if (tg && tg.HapticFeedback) try { tg.HapticFeedback.impactOccurred("light"); } catch (_) {}
   el.onclick = ev => { const b = ev.target.closest(".bt"); if (!b && ev.target.closest(".hj")) return;
     el.classList.remove("ver"); if (b && cb) cb(b.dataset.id); };
