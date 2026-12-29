@@ -610,10 +610,13 @@ tira.addEventListener("click", ev => {
   }
   if (K[n] === "h" && !yaPidiendo && (KI[n] || D.t === "Mi Copiloto") && tg && tg.showPopup && tg.sendData) {
     const acc_ = accionesCambio();
-    popup({title: `🔁 Cambio del ${fmt(n)}`, message: (KI[n] ? KI[n] + ".\nLa petición sellada, cuando te la manden, se guarda aquí." : "Tienes un cambio este día.")
+    popup({title: `🔁 Cambio del ${fmt(n)}`, message: (KI[n] ? KI[n] + ".\nLa petición sellada: te la manda tu compañero, o si la tienes en el móvil, «📎 Adjuntar la petición»." : "Tienes un cambio este día.")
             + (acc_.length ? "\n\nLo puedes volver a pedir o cambiar desde aquí." : "") + notaCorta(n, 100),
-      buttons: acc_.concat(D.t === "Mi Copiloto" ? [{id: "q", type: "destructive", text: "🗑 Quitar"}] : []).slice(0, 2).concat([{type: "ok"}])},
-      id => { if (hacerCambio(id)) return; if (id === "q") tg.sendData(JSON.stringify({i: D.i, quita: n})); });
+      buttons: (D.t === "Mi Copiloto" ? [{id: "f", type: "default", text: "📎 Adjuntar la petición"}] : []).concat(acc_.slice(0, 1))
+        .concat(D.t === "Mi Copiloto" ? [{id: "q", type: "destructive", text: "🗑 Quitar"}] : [{type: "ok"}]).slice(0, 3)},
+      id => { if (hacerCambio(id)) return;
+              if (id === "f") tg.sendData(JSON.stringify({i: D.i, adj: n, ad: (KI[n] || "").match(/\d{1,2}\/\d{1,2}/g) || []}));
+              if (id === "q") tg.sendData(JSON.stringify({i: D.i, quita: n})); });
     return;
   }
   // ✅ Concedido o ⏳ en espera: qué hacer con él (cambiarlo con un compañero o anularlo)
