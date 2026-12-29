@@ -897,9 +897,9 @@ if (QS.get("g") !== null && !isNaN(+QS.get("g"))) {
   b.textContent = "📲 Poner el calendario en la pantalla del móvil";
   b.style.cssText = "display:block;margin:18px auto 28px;background:#33415f;color:#fff;border:0;border-radius:12px;padding:12px 16px;font:600 15px system-ui";
   b.onclick = () => {
-    tg.openLink(srv + "/cal_app?t=" + encodeURIComponent(pt), {try_instant_view: false});
+    tg.openLink(srv + "/instalar?que=cal&t=" + encodeURIComponent(pt), {try_instant_view: false});
     b.textContent = /iPhone|iPad/.test(navigator.userAgent) ? "Se abre en Safari: Compartir ⬆ → «Añadir a pantalla de inicio»"
-                                                           : "Se abre en el navegador: pulsa «📲 Poner el calendario en la pantalla» allí";
+                                                           : "Se abre Chrome: pulsa el botón azul «📲 Ponerlo en la pantalla»";
   };
   document.body.appendChild(b);
 })();
