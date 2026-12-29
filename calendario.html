@@ -894,6 +894,17 @@ if (QS.get("g") !== null && !isNaN(+QS.get("g"))) {
   resultado = {q: {a: [], q: []}, o: {a: [], q: []}}; pendientes = [{k: "q", n: +QS.get("g")}];
   setTimeout(siguiente, 50);
 }
+// 🔄 (29/12) El botón de abajo lleva los datos de cuando se mandó: si en el servidor ya hay otros (un cambio de Mi Estación,
+//  una petición nueva…), se abre otra vez con los de ahora. Una sola vez (fr=1), sin perder lo de Telegram (#…).
+(function () {
+  const q = new URLSearchParams(location.search), pt = q.get("pt"), srv = q.get("srv");
+  if (!pt || !srv || q.get("fr")) return;
+  fetch(srv + "/api_cal_d?k=" + encodeURIComponent(pt), {cache: "no-store"}).then(r => r.json()).then(j => {
+    if (!j || !j.d || j.d === q.get("d")) return;
+    q.set("d", j.d); q.set("fr", "1");
+    location.replace(location.pathname + "?" + q.toString() + location.hash);
+  }).catch(() => {});
+})();
 // 📅 (26/12) Los turnos previstos de los próximos meses (turno fijo o plan de correturnos): no caben en el enlace,
 //  así que se piden al servidor de Mi Copiloto y se pintan encima (solo los días que el enlace no trae)
 (function () {
