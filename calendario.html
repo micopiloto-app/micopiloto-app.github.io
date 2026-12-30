@@ -525,15 +525,27 @@ function ficha(n, cabecera, bts, cb) {
     if (!pt || !srv || n > hoyI || !(hs && hs !== "?")) return;
     const iso = f.getFullYear() + "-" + String(f.getMonth() + 1).padStart(2, "0") + "-" + String(f.getDate()).padStart(2, "0");
     fetch(srv + "/api_cal_detalle?k=" + encodeURIComponent(pt) + "&d=" + iso, {cache: "no-store"}).then(r => r.json()).then(j => {
-      if (!j || !el.classList.contains("ver") || !(j.km || (j.viajes || []).length || (j.viajes_bot || []).length || (j.reg || []).length)) return;
+      if (!j || !el.classList.contains("ver") || !(j.km || (j.viajes || []).length || (j.viajes_bot || []).length || (j.reg || []).length || j.estim)) return;
       const mm = s => { s = Math.round((s || 0) / 60); return s >= 60 ? Math.floor(s / 60) + " h " + String(s % 60).padStart(2, "0") + " min" : s + " min"; };
       const vmed = j.mov > 60 ? Math.round(j.km / (j.mov / 3600)) : 0;
       let x = `<div class="det"><div class="dett">📊 Detalle del turno</div>`;
       if (j.km) x += fila("🛣", `<b>${String(j.km).replace(".", ",")} km</b> recorridos`);
       if (j.mov) x += fila("🚌", `En marcha: <b>${mm(j.mov)}</b>` + (j.par ? ` · parado: <b>${mm(j.par)}</b>` : ""));
       if (vmed) x += fila("⏱", `Velocidad media en marcha: <b>${vmed} km/h</b>` + (j.vmax ? ` · máxima ${j.vmax} km/h` : ""));
-      const vs = j.viajes || [], vb = j.viajes_bot || [];
-      if (vb.length >= vs.length && vb.length)  // (lo que vio Mi Copiloto por las paradas y tu autobús, aunque no abrieras el GPS)
+      const vs = j.viajes || [], vb = j.viajes_bot || [], es = j.estim;
+      const hm = m => { m = Math.round(m || 0); return m >= 60 ? Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0") + " min" : m + " min"; };
+      if (es && !j.km) {  // 📊 (30/12) sin GPS: del horario de tu coche y de las llegadas vistas por las paradas
+        if (es.km) x += fila("🛣", `≈<b>${String(Math.round(es.km))} km</b> recorridos`);
+        x += fila("🚌", `Conduciendo ≈<b>${hm(es.cond)}</b> · en cabecera ≈<b>${hm(es.cab)}</b>` +
+          (es.otros >= 10 ? `<br><span style="opacity:.7">Salidas, encierro y relevos ≈${hm(es.otros)}</span>` : ""));
+        if (es.km && es.cond > 20) x += fila("⏱", `Velocidad media ≈<b>${Math.round(es.km / (es.cond / 60))} km/h</b>`);
+        if (es.vistos) x += fila("🎯", `Llegadas vistas: ${es.vistos} · media <b>${es.ret_medio > 0 ? "+" : ""}${String(es.ret_medio).replace(".", ",")} min</b>` +
+          (es.tarde ? ` · ${es.tarde} con retraso` : " · todas a su hora"));
+        const lc = (es.lista || []);
+        x += fila("🔁", `<b>${es.viajes} ${es.viajes === 1 ? "viaje" : "viajes"}</b><br>` + lc.map(v =>
+          `${e_(v.sale)} → ${e_(v.llega)} · ${e_(v.a)}` + (v.visto ? (v.ret >= 2 ? ` <b>(+${v.ret})</b>` : v.ret <= -2 ? ` (${v.ret})` : " ✓") : "") +
+          (v.cab >= 4 ? ` · ☕ ${v.cab} min` : "")).join("<br>"));
+      } else if (vb.length >= vs.length && vb.length)  // (lo que vio Mi Copiloto por las paradas y tu autobús, aunque no abrieras el GPS)
         x += fila("🧭", `<b>${vb.length} ${vb.length === 1 ? "viaje" : "viajes"}</b><br>` + vb.map(v =>
           `Viaje ${e_(v.n)} → ${e_(v.a)}: llegaste a las <b>${e_(v.llega)}</b>` +
           (v.ret >= 2 ? ` (${v.ret} min tarde)` : v.ret <= -2 ? ` (${-v.ret} min antes)` : " (a tu hora)")).join("<br>"));
@@ -544,7 +556,7 @@ function ficha(n, cabecera, bts, cb) {
       if (j.buses && j.buses.length) {}
       const pl = (j.paradas || []).filter(p => p.m >= 4);
       if (pl.length) x += fila("☕", `Paradas de más de 4 min: ` + pl.map(p => `${e_(p.h)} (${p.m} min)`).join(", "));
-      x += `<div class="detn">Lo que vio Mi Copiloto: los viajes por las paradas y tu autobús; km, tiempos y velocidad, con el GPS abierto.</div></div>`;
+      x += `<div class="detn">${j.km ? "Del GPS de Mi Copiloto (exacto)." : "≈ Aproximado: del horario de tu coche y de las llegadas que vio Mi Copiloto por las paradas. Con el 🧭 GPS abierto sale exacto."}</div></div>`;
       const bts_ = el.querySelector(".bts"); if (bts_) bts_.insertAdjacentHTML("beforebegin", x);
     }).catch(() => {});
   })();
