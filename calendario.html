@@ -90,6 +90,9 @@ font-size:16px;font-weight:600}
 #ficha .bt.s{background:var(--sec);color:var(--tx)}
 .det{margin-top:10px;border-top:1px solid rgba(127,127,127,.25);padding-top:8px}.dett{font-weight:700;margin:2px 0 6px}
 .detn{font-size:12px;opacity:.6;margin-top:4px}
+.detb{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-radius:12px;
+ background:rgba(29,158,143,.14);font-weight:700;cursor:pointer}.detb small{font-weight:400;opacity:.75}
+.detc{display:none}.det.abierto .detc{display:block}.det.abierto .detb i{transform:rotate(180deg)}.detb i{font-style:normal;transition:transform .2s}
 </style></head><body>
 <div id="tit"></div>
 <div class="tabs" id="tabs"></div>
@@ -528,7 +531,9 @@ function ficha(n, cabecera, bts, cb) {
       if (!j || !el.classList.contains("ver") || !(j.km || (j.viajes || []).length || (j.viajes_bot || []).length || (j.reg || []).length || j.estim)) return;
       const mm = s => { s = Math.round((s || 0) / 60); return s >= 60 ? Math.floor(s / 60) + " h " + String(s % 60).padStart(2, "0") + " min" : s + " min"; };
       const vmed = j.mov > 60 ? Math.round(j.km / (j.mov / 3600)) : 0;
-      let x = `<div class="det"><div class="dett">📊 Detalle del turno</div>`;
+      // (30/12: plegado, que la ficha del día se lea de un vistazo; se abre con un toque)
+      const res_ = j.km ? `${String(j.km).replace(".", ",")} km` : j.estim ? `${j.estim.viajes} viajes` + (j.estim.km ? ` · ≈${Math.round(j.estim.km)} km` : "") : "";
+      let x = `<div class="det"><div class="detb">📊 Lo que hiciste ese día <small>${res_}</small><i>▾</i></div><div class="detc">`;
       if (j.km) x += fila("🛣", `<b>${String(j.km).replace(".", ",")} km</b> recorridos`);
       if (j.mov) x += fila("🚌", `En marcha: <b>${mm(j.mov)}</b>` + (j.par ? ` · parado: <b>${mm(j.par)}</b>` : ""));
       if (vmed) x += fila("⏱", `Velocidad media en marcha: <b>${vmed} km/h</b>` + (j.vmax ? ` · máxima ${j.vmax} km/h` : ""));
@@ -556,12 +561,14 @@ function ficha(n, cabecera, bts, cb) {
       if (j.buses && j.buses.length) {}
       const pl = (j.paradas || []).filter(p => p.m >= 4);
       if (pl.length) x += fila("☕", `Paradas de más de 4 min: ` + pl.map(p => `${e_(p.h)} (${p.m} min)`).join(", "));
-      x += `<div class="detn">${j.km ? "Del GPS de Mi Copiloto (exacto)." : "≈ Aproximado: del horario de tu coche y de las llegadas que vio Mi Copiloto por las paradas. Con el 🧭 GPS abierto sale exacto."}</div></div>`;
+      x += `<div class="detn">${j.km ? "Del GPS de Mi Copiloto (exacto)." : "≈ Aproximado: del horario de tu coche y de las llegadas que vio Mi Copiloto por las paradas. Con el 🧭 GPS abierto sale exacto."}</div></div></div>`;
       const bts_ = el.querySelector(".bts"); if (bts_) bts_.insertAdjacentHTML("beforebegin", x);
     }).catch(() => {});
   })();
   if (tg && tg.HapticFeedback) try { tg.HapticFeedback.impactOccurred("light"); } catch (_) {}
-  el.onclick = ev => { const b = ev.target.closest(".bt"); if (!b && ev.target.closest(".hj")) return;
+  el.onclick = ev => { const dt_ = ev.target.closest(".detb"); if (dt_) { dt_.parentNode.classList.toggle("abierto"); return; }
+    if (ev.target.closest(".detc")) return;
+    const b = ev.target.closest(".bt"); if (!b && ev.target.closest(".hj")) return;
     el.classList.remove("ver"); if (b && cb) cb(b.dataset.id); };
 }
 function notaCorta(n, sitio) {
