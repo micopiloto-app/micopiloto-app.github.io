@@ -546,6 +546,11 @@ function ficha(n, cabecera, bts, cb) {
         if (es.km && es.cond > 20) x += fila("⏱", `Velocidad media ≈<b>${Math.round(es.km / (es.cond / 60))} km/h</b>`);
         if (es.vistos) x += fila("🎯", `Llegadas vistas: ${es.vistos} · media <b>${es.ret_medio > 0 ? "+" : ""}${String(es.ret_medio).replace(".", ",")} min</b>` +
           (es.tarde ? ` · ${es.tarde} con retraso` : " · todas a su hora"));
+        if (es.puntual != null) x += fila("🎯", `Puntualidad: <b>${es.puntual} %</b> de los viajes vistos a su hora`);
+        if (es.largo) x += fila("🐢", `Viaje más largo: el ${e_(es.largo.n)} (a ${e_(es.largo.a)}), <b>${es.largo.m} min</b>` +
+          (es.corto ? `<br>🐇 Más rápido: el ${e_(es.corto.n)} (a ${e_(es.corto.a)}), <b>${es.corto.m} min</b>` : ""));
+        (es.final_tarde || []).forEach(f_ => x += fila("⏰", `El último viaje de la ${f_.parte}ª parte llegó <b>${f_.ret} min tarde</b>: ` +
+          `mira si te tocan minutos de exceso (⏱ Minutos en el bot)`));
         const lc = (es.lista || []);
         x += fila("🔁", `<b>${es.viajes} ${es.viajes === 1 ? "viaje" : "viajes"}</b><br>` + lc.map(v =>
           `${e_(v.sale)} → ${e_(v.llega)} · ${e_(v.a)}` + (v.visto ? (v.ret >= 2 ? ` <b>(+${v.ret})</b>` : v.ret <= -2 ? ` (${v.ret})` : " ✓") : "") +
