@@ -802,10 +802,9 @@ function ley() {
     ? [["#2b2b2b", "completo, con lista de espera"], ["#2f6fd6", "lleno para RESTO"], ["#8a8a8a", "lleno por L06-L26"],
        ["#c62828", "festivo"], ["var(--sec)", "sin lista"]].map(([c, n]) => `<span><i style="background:${c}"></i>${n}</span>`).join("")
       + `<span>👥 personas en la lista · <b style="color:#d4a600">TÚ 3º</b> tu puesto</span>`
-    : LEY.filter(([, n], i) => i < 5 ? D.c.includes("lvoep"[i]) : Object.values(D.k || {}).includes("x")).map(([c, n]) => `<span><i style="background:${c}"></i>${n}</span>`).join("");
-}
-ley();
-  + (Object.keys(R).length ? '<span>⭐ te conviene pedir</span>' : "")
+    : LEY.filter(([, n], i) => i < 5 ? D.c.includes("lvoep"[i]) : Object.values(D.k || {}).includes("x")).map(([c, n]) => `<span><i style="background:${c}"></i>${n}</span>`).join("")
+      // (30/12) lo demás de la leyenda (estaba suelto y no salía): cambiados, marcados, festivos, notas…
+      + (Object.keys(R).length ? '<span>⭐ te conviene pedir</span>' : "")
   + (Object.keys(K).length ? '<span>🔁 cambio propuesto o hecho</span>' : "")
   + (Object.values(K).includes("s") ? '<span>📎 petición sellada (tócala)</span>' : "")
   + (Object.keys(MA).length ? '<span><i style="background:#3B6FD8"></i>📌 marcado: se pide solo</span>' : "")
@@ -814,6 +813,8 @@ ley();
   + (D.c.includes("f") ? '<span><i style="outline:2px dashed #378ADD;outline-offset:-2px"></i>festivo</span>' : "")
   + (D.m.some(m => m.k === "n") ? '<span>📝 tiene notas</span>' : "")
   + '<span><i style="box-shadow:inset 0 0 0 2px var(--btn)"></i>elegido</span>';
+}
+ley();
 // 📝 Editor de notas de un día (sin comandos: se escribe aquí y se guarda al pulsar el botón de abajo)
 const ed = document.getElementById("ed"), edt = document.getElementById("edt");
 let edN = null;
