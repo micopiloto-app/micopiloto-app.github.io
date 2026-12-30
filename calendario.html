@@ -25,7 +25,7 @@ body{margin:0;font-family:-apple-system,Roboto,"Segoe UI",sans-serif;background:
 background:var(--sec);position:relative}
 .d{flex-direction:column;touch-action:manipulation;user-select:none;-webkit-user-select:none;cursor:pointer;line-height:1.05}.d.con{font-size:13px;aspect-ratio:auto;min-height:100%;padding:3px 1px}.hr{font-size:8px;font-weight:500;opacity:.9;margin-top:1px;text-align:center;line-height:1.15;white-space:nowrap;overflow:hidden;max-width:100%;letter-spacing:-.2px}.hr b{font-weight:700}.hh{display:block;font-size:11px;font-weight:800;letter-spacing:-.2px;line-height:1.1}.hp{display:block;font-size:8.5px;font-weight:800;letter-spacing:-.45px;line-height:1.2}.tt{display:block;font-size:7.5px;font-weight:500;opacity:.75}.pt{display:block;font-size:7px;color:#A32D2D;font-weight:700;letter-spacing:.2px}
 .d.x{opacity:.5}.d.x.con{opacity:.8}.d.l{background:#E24B4A;color:#fff}.d.v{background:#378ADD;color:#fff}.d.o{background:#639922;color:#fff}
-.d.w{box-shadow:inset 4px 0 0 #E24B4A}.d.cw{background:#E8912D;color:#fff}.d.cw.sel::after{color:#fff}.ti{display:block;font-size:9px;font-weight:700;letter-spacing:.2px}
+.d.w{box-shadow:inset 4px 0 0 #E24B4A}.d.pp{background:#3B6FD8;color:#fff}.d.cw{background:#1D9E8F;color:#fff}.d.cw.sel::after{color:#fff}.ti{display:block;font-size:9px;font-weight:700;letter-spacing:.2px}
 .d.r::before{content:"⭐";position:absolute;top:0;left:2px;font-size:9px}
 .d.bq{outline:3px solid #2fb3ff;outline-offset:-3px} .d.ex{background-image:linear-gradient(225deg,#8e5bd6 0 22%,transparent 22%)} .d .emp{position:absolute;top:1px;right:3px;font-size:11px}
 .d.e{background:#EF9F27;color:#412402}.d.p{background:#FAC775;color:#412402}.d.f{outline:2px dashed #378ADD;outline-offset:-3px}
@@ -293,6 +293,7 @@ const K = D.k || {};  // 🔁 cambios: "b" buscas, "d" das (propuestos en Cambia
 const KT = {x: "🏢 pendiente", b: "🔁 busco", d: "🔁 doy", h: "🔁 cambiado", t: "🔁 turno", s: "📎 sellada", r: "📩 te proponen", e: "⏳ esperas", m: "🔎 encajan"};
 const BD = D.bd || {};  // 🎁 {día: ["grupo 1A lo da …"]}: libres que dan otros y tú trabajas (los podrías coger)
 const BQ = D.bq || {};  // 👀 {día: ["grupo 2C · te daría lun 08/08…", …]}: lo que buscan otros y tú puedes dar
+const MA = D.ma || {};  // 📌 (30/12) lo marcado que aún no abre: «23/07/2027 a las 00:00» (cuándo se pide solo)
 const KX = D.kx || {};  // 🤝 «Mis cambios» (Cambia Libranza): lo de cada día marcado, para enseñarlo al tocarlo
 const NOTAS = {}; Object.entries(D.no || {}).forEach(([n, v]) => NOTAS[n] = v.slice());  // 📝 notas de cada día
 const notasCambio = new Set();  // días cuyas notas has tocado
@@ -409,7 +410,9 @@ function pinta() {
       // 👀 (28/12) «Buscan»: los días que TÚ libras y otros compañeros buscan (los puedes dar)
       const bq_ = modo.k === "b" && BQ[n] ? BQ[n].length : 0, bd_ = modo.k === "b" && BD[n] ? BD[n].length : 0;
       if (bq_ || bd_) cls += " bq";
-      const ti = (bq_ || bd_) ? `<span class="ti">${bq_ ? "👥 " + bq_ : ""}${bq_ && bd_ ? " " : ""}${bd_ ? "🎁 " + bd_ : ""}</span>` : Y[n] ? `<span class="ti">${Y[n]}</span>` : (K[n] && K[n] !== "x") ? `<span class="ti">${KT[K[n]]}</span>`
+      const ma_ = MA[n] && modos.some(m => m.k === "p" && m.ini.has(n) && m.sel.has(n));
+      if (ma_) cls += " pp";
+      const ti = ma_ ? `<span class="ti">📌 se pide</span>` : (bq_ || bd_) ? `<span class="ti">${bq_ ? "👥 " + bq_ : ""}${bq_ && bd_ ? " " : ""}${bd_ ? "🎁 " + bd_ : ""}</span>` : Y[n] ? `<span class="ti">${Y[n]}</span>` : (K[n] && K[n] !== "x") ? `<span class="ti">${KT[K[n]]}</span>`
                : (c === "w" && !hr ? '<span class="ti">trabajas</span>' : "");
       const nn = (NOTAS[n] || []).length ? '<span class="nn">📝</span>' : "";
       // 🏢 (26/12) cambio con la empresa pendiente: una esquina violeta con 🏢, también si el día está pedido con un libre
@@ -615,6 +618,13 @@ tira.addEventListener("click", ev => {
   }
   // 📎 Día con la petición sellada de un cambio: verla
   const KI = D.ki || {};  // «Cambio de turno con Luis (nº 67890)»
+  { const pm_ = modos.find(m => m.k === "p");  // 📌 ya marcado y aún no se puede pedir: cuándo se pide (no pedirlo dos veces)
+    if (MA[n] && pm_ && pm_.ini.has(n) && pm_.sel.has(n) && (modo.k === "p" || modo.k === "v") && tg && tg.showPopup) {
+      popup({title: `📌 ${fmt(n)}: ya está marcado`, message: `Aún no se puede pedir. Mi Copiloto lo pide solo el ${MA[n]}.\nNo hace falta pedirlo otra vez.`,
+             buttons: [{id: "q", type: "destructive", text: "🗑 Quitarlo"}, {type: "ok"}]},
+        id => { if (id === "q") { pm_.sel.delete(n); modo = pm_; pinta(); ley(); } });
+      return;
+    } }
   // (29/12) En «Pedir», un día con un cambio hecho se marca como cualquier otro (pedirlo por un generado, librarlo…)
   const pedible = n > hoyI && PUEDE.p(cd) && !(H[n] && !PREV(n));
   const yaPidiendo = modo.k === "p" && pedible;
@@ -798,8 +808,9 @@ ley();
   + (Object.keys(R).length ? '<span>⭐ te conviene pedir</span>' : "")
   + (Object.keys(K).length ? '<span>🔁 cambio propuesto o hecho</span>' : "")
   + (Object.values(K).includes("s") ? '<span>📎 petición sellada (tócala)</span>' : "")
+  + (Object.keys(MA).length ? '<span><i style="background:#3B6FD8"></i>📌 marcado: se pide solo</span>' : "")
   + (D.c.includes("w") ? '<span><i style="box-shadow:inset 4px 0 0 #E24B4A;background:var(--sec)"></i>trabajas en tu libre</span>' : "")
-  + (Object.keys(K).some(k_ => (K[k_] === "h" || K[k_] === "s") && !"lvoep".includes(D.c[k_])) ? '<span><i style="background:#E8912D"></i>cambiado: lo trabajas</span>' : "")
+  + (Object.keys(K).some(k_ => (K[k_] === "h" || K[k_] === "s") && !"lvoep".includes(D.c[k_])) ? '<span><i style="background:#1D9E8F"></i>cambiado: lo trabajas</span>' : "")
   + (D.c.includes("f") ? '<span><i style="outline:2px dashed #378ADD;outline-offset:-2px"></i>festivo</span>' : "")
   + (D.m.some(m => m.k === "n") ? '<span>📝 tiene notas</span>' : "")
   + '<span><i style="box-shadow:inset 0 0 0 2px var(--btn)"></i>elegido</span>';
