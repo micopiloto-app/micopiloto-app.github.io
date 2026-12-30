@@ -532,14 +532,25 @@ function ficha(n, cabecera, bts, cb) {
       const mm = s => { s = Math.round((s || 0) / 60); return s >= 60 ? Math.floor(s / 60) + " h " + String(s % 60).padStart(2, "0") + " min" : s + " min"; };
       const vmed = j.mov > 60 ? Math.round(j.km / (j.mov / 3600)) : 0;
       // (30/12: plegado, que la ficha del día se lea de un vistazo; se abre con un toque)
-      const res_ = j.km ? `${String(j.km).replace(".", ",")} km` : j.estim ? `${j.estim.viajes} viajes` + (j.estim.km ? ` · ≈${Math.round(j.estim.km)} km` : "") : "";
-      let x = `<div class="det"><div class="detb">📊 Lo que hiciste ese día <small>${res_}</small><i>▾</i></div><div class="detc">`;
-      if (j.km) x += fila("🛣", `<b>${String(j.km).replace(".", ",")} km</b> recorridos`);
-      if (j.mov) x += fila("🚌", `En marcha: <b>${mm(j.mov)}</b>` + (j.par ? ` · parado: <b>${mm(j.par)}</b>` : ""));
-      if (vmed) x += fila("⏱", `Velocidad media en marcha: <b>${vmed} km/h</b>` + (j.vmax ? ` · máxima ${j.vmax} km/h` : ""));
-      const vs = j.viajes || [], vb = j.viajes_bot || [], es = j.estim;
+      const es = j.estim, vs = j.viajes || [], vb = j.viajes_bot || [];
       const hm = m => { m = Math.round(m || 0); return m >= 60 ? Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0") + " min" : m + " min"; };
-      if (es && !j.km) {  // 📊 (30/12) sin GPS: del horario de tu coche y de las llegadas vistas por las paradas
+      // (30/12) Se mezcla todo: si el GPS estuvo abierto casi todo el turno, manda el GPS; si solo un rato, el día entero
+      // sale del horario y las paradas, y lo del GPS se añade como «lo que midió el GPS en ese rato».
+      const gpsMin = ((j.mov || 0) + (j.par || 0)) / 60, estMin = es ? (es.cond || 0) + (es.cab || 0) : 0;
+      const gpsTodo = !!j.km && (!es || gpsMin >= 0.7 * estMin);
+      const vmax_ = j.vmax && j.vmax <= 80 ? j.vmax : 0;  // (más de 80 en un autobús urbano: un salto del GPS)
+      const kmDia = gpsTodo ? j.km : es && es.km ? Math.max(es.km, j.km || 0) : j.km;
+      const res_ = (es ? `${es.viajes} viajes` : "") + (kmDia ? `${es ? " · " : ""}${gpsTodo ? "" : "≈"}${String(Math.round(kmDia * (gpsTodo ? 10 : 1)) / (gpsTodo ? 10 : 1)).replace(".", ",")} km` : "");
+      let x = `<div class="det"><div class="detb">📊 Lo que hiciste ese día <small>${res_}</small><i>▾</i></div><div class="detc">`;
+      if (gpsTodo) {
+        x += fila("🛣", `<b>${String(j.km).replace(".", ",")} km</b> recorridos`);
+        if (j.mov) x += fila("🚌", `En marcha: <b>${mm(j.mov)}</b>` + (j.par ? ` · parado: <b>${mm(j.par)}</b>` : ""));
+        if (vmed) x += fila("⏱", `Velocidad media en marcha: <b>${vmed} km/h</b>` + (vmax_ ? ` · máxima ${vmax_} km/h` : ""));
+      } else if (j.km && es) {
+        x += fila("🧭", `Con el GPS abierto (${hm(gpsMin)}): <b>${String(j.km).replace(".", ",")} km</b>` +
+          (vmed ? ` · media en marcha ${vmed} km/h` : "") + (vmax_ ? ` · máx ${vmax_}` : ""));
+      }
+      if (es && !gpsTodo) {  // 📊 (30/12) sin GPS: del horario de tu coche y de las llegadas vistas por las paradas
         if (es.km) x += fila("🛣", `≈<b>${String(Math.round(es.km))} km</b> recorridos`);
         x += fila("🚌", `Conduciendo ≈<b>${hm(es.cond)}</b> · en cabecera ≈<b>${hm(es.cab)}</b>` +
           (es.otros >= 10 ? `<br><span style="opacity:.7">Salidas, encierro y relevos ≈${hm(es.otros)}</span>` : ""));
@@ -566,7 +577,7 @@ function ficha(n, cabecera, bts, cb) {
       if (j.buses && j.buses.length) {}
       const pl = (j.paradas || []).filter(p => p.m >= 4);
       if (pl.length) x += fila("☕", `Paradas de más de 4 min: ` + pl.map(p => `${e_(p.h)} (${p.m} min)`).join(", "));
-      x += `<div class="detn">${j.km ? "Del GPS de Mi Copiloto (exacto)." : "≈ Aproximado: del horario de tu coche y de las llegadas que vio Mi Copiloto por las paradas. Con el 🧭 GPS abierto sale exacto."}</div></div></div>`;
+      x += `<div class="detn">${gpsTodo ? "Del GPS de Mi Copiloto (exacto)." : (j.km ? "≈ El día entero, del horario de tu coche y de las llegadas que vio Mi Copiloto; lo del GPS, solo del rato que estuvo abierto." : "≈ Aproximado: del horario de tu coche y de las llegadas que vio Mi Copiloto por las paradas. Con el 🧭 GPS abierto sale exacto.")}</div></div></div>`;
       const bts_ = el.querySelector(".bts"); if (bts_) bts_.insertAdjacentHTML("beforebegin", x);
     }).catch(() => {});
   })();
