@@ -578,7 +578,7 @@ function ficha(n, cabecera, bts, cb, extra) {
       if (j.buses && j.buses.length) {}
       const pl = (j.paradas || []).filter(p => p.m >= 4);
       if (pl.length) x += fila("☕", `Paradas de más de 4 min: ` + pl.map(p => `${e_(p.h)} (${p.m} min)`).join(", "));
-      x += `<div class="detn">${gpsTodo ? "Del GPS de Mi Copiloto (exacto)." : (j.km ? "≈ El día entero, del horario de tu coche y de las llegadas que vio Mi Copiloto; lo del GPS, solo del rato que estuvo abierto." : "≈ Aproximado: del horario de tu coche y de las llegadas que vio Mi Copiloto por las paradas. Con el 🧭 GPS abierto sale exacto.")}</div></div></div>`;
+      x += `<div class="detn">${gpsTodo ? "Del GPS de Mi Copiloto (exacto)." : es && es.fuente === "paradas" ? "🚏 Tus viajes, vistos en directo por las paradas de la EMT (sin horario: sirve también en días especiales)." : (j.km ? "≈ El día entero, del horario de tu coche y de las llegadas que vio Mi Copiloto; lo del GPS, solo del rato que estuvo abierto." : "≈ Aproximado: del horario de tu coche y de las llegadas que vio Mi Copiloto por las paradas. Con el 🧭 GPS abierto sale exacto.")}</div></div></div>`;
       const bts_ = el.querySelector(".bts"); if (bts_) bts_.insertAdjacentHTML("beforebegin", x);
     }).catch(() => {});
   })();
