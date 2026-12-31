@@ -500,7 +500,7 @@ function libranDia(n) {
   return Object.keys(por).sort().map(g => { const tot = Object.keys(tb).filter(x => x[0] === g).length, l = por[g].sort();
     return l.length === tot ? `grupo ${g} entero` : l.map(x => g + x).join(", "); }).join(", ");
 }
-function ficha(n, cabecera, bts, cb) {
+function ficha(n, cabecera, bts, cb, extra) {
   const H_ = (H[n] || "?|").split("|"), [hs, lt, co, bu, pv] = H_, [ln, tn] = (lt || "/").split("/"), f = fechaDe(n);
   const e_ = t => String(t == null ? "" : t).replace(/[&<>]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"})[c]);
   let h = `<div class="hj"><div class="tir"></div><div class="fd">${e_(cabecera)}</div>
@@ -517,6 +517,7 @@ function ficha(n, cabecera, bts, cb) {
   if (co) h += fila("🗂", `Coche del cuadro <b>${e_(co.split(",").join(" y "))}</b>`);
   const vj = ((D.vj || {})[n] || "").split("\n")[0];
   if (vj) h += fila("🧭", e_(vj.replace(/^🧭\s*/, "")));
+  if (extra) h += extra;  // (31/12: p. ej. «⏳ Lo tienes pedido · vas el 3º en la lista»)
   if (pv === "p") h += fila("⏳", "Aún no te lo han nombrado", "se coteja a las 15:00");
   if (libranDia(n)) h += fila("👥", `Ese día libran: <b>${e_(libranDia(n))}</b>`, "para cambiar con alguien");
   (NOTAS[n] || []).forEach(t => { h += fila("📝", e_(t)); });
@@ -698,6 +699,18 @@ tira.addEventListener("click", ev => {
     return;
   }
   // ✅ Concedido o ⏳ en espera: qué hacer con él (cambiarlo con un compañero o anularlo)
+  // ⏳ (31/12) En espera, en Mi Copiloto: la ficha entera con el turno que te han nombrado ese día (lo que vas a
+  // hacer si no te llega), cuánto vas en la lista y, desde ahí, cambiarlo con un compañero
+  if (cd === "e" && n > hoyI && D.t === "Mi Copiloto" && H[n] && !modo.sel.has(n) && "pc".includes(modo.k) && tg && tg.sendData) {
+    const pu = LY[n] ? `vas el <b>${String(LY[n]).split(" ")[0]}</b> en la lista` + (LC[n] ? ` de ${LC[n]}` : "")
+                     : (LC[n] ? `hay ${LC[n]} en la lista (tu puesto aún no lo sé)` : "tu puesto en la lista aún no lo sé");
+    const ex = `<div class="fi"><span>⏳</span><span>Lo tienes <b>pedido${Y[n] ? " por " + Y[n] : ""}</b>: ${pu}. Si no te llega, este es tu turno.</span></div>`;
+    ficha(n, "En espera", [{id: "c", text: "🤝 Cambiar con compañero"}, {id: "t", text: "🔁 Cambiar el turno", s: true}, {id: "x", text: "Cerrar", s: true}],
+      id => { if (id === "c" && aCompanero(n, cd)) return;
+              if (id === "c") { const m = modos.find(x => x.k === "c"); if (m) { m.sel.add(n); modo = m; pinta(); } }
+              if (id === "t") tg.sendData(JSON.stringify({i: D.i, turno: n})); }, ex);
+    return;
+  }
   if ("oe".includes(cd) && n > hoyI && !modo.sel.has(n) && "pc".includes(modo.k) && tg && tg.showPopup) {
     const ti = Y[n] ? ` (${Y[n]})` : "";
     const bts = [{id: "c", type: "default", text: "🤝 Cambiar con compañero"}];
